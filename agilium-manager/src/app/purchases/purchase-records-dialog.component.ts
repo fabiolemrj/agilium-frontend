@@ -4,13 +4,18 @@ import {
   ElementRef,
   HostListener,
   OnInit,
+  computed,
   inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { AuthService } from '../auth.service';
 import {
+  PURCHASE_MANIFEST_ACCEPTED,
+  PURCHASE_MANIFEST_REJECTED,
+  PURCHASE_MANIFEST_TAG,
   PURCHASE_PRODUCT_STATUS_PENDING,
   PurchaseFiscalInfo,
   PurchaseItemDetail,
@@ -28,6 +33,7 @@ type DialogState = 'loading' | 'ready' | 'empty' | 'error' | 'forbidden';
 })
 export class PurchaseRecordsDialogComponent implements OnInit {
   private readonly directory = inject(PurchaseDirectoryService);
+  private readonly auth = inject(AuthService);
   private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
   private readonly loadedTabs = new Set<PurchaseRecordKind>();
 
@@ -40,9 +46,17 @@ export class PurchaseRecordsDialogComponent implements OnInit {
   protected readonly fiscalState = signal<DialogState>('loading');
   protected readonly items = signal<PurchaseItemDetail[]>([]);
   protected readonly fiscal = signal<PurchaseFiscalInfo | null>(null);
+  protected readonly manifestBusy = signal(false);
+  protected readonly manifestMessage = signal<string | null>(null);
+  protected readonly manifestError = signal<string | null>(null);
+  protected readonly canManifest = computed(
+    () => this.auth.currentUser()?.permissions?.includes(PURCHASE_MANIFEST_TAG) ?? false,
+  );
 
   protected readonly manifestStatusLabel = purchaseManifestStatusLabel;
   protected readonly pendingProductStatus = PURCHASE_PRODUCT_STATUS_PENDING;
+  protected readonly acceptedStatus = PURCHASE_MANIFEST_ACCEPTED;
+  protected readonly rejectedStatus = PURCHASE_MANIFEST_REJECTED;
 
   ngOnInit(): void {
     this.load('items');
@@ -71,6 +85,32 @@ export class PurchaseRecordsDialogComponent implements OnInit {
 
   protected retry(): void {
     this.load(this.activeTab(), true);
+  }
+
+  protected manifest(status: number): void {
+    if (this.manifestBusy()) {
+      return;
+    }
+
+    const label = status === PURCHASE_MANIFEST_ACCEPTED ? 'aceite' : 'sem aceite';
+    if (!window.confirm(`Confirma a manifestação de ${label} da NFe desta compra?`)) {
+      return;
+    }
+
+    this.manifestMessage.set(null);
+    this.manifestError.set(null);
+    this.manifestBusy.set(true);
+    this.directory.manifest(this.purchaseId(), status).subscribe({
+      next: () => {
+        this.manifestBusy.set(false);
+        this.manifestMessage.set(`NFe manifestada com ${label}.`);
+        this.load('fiscal', true);
+      },
+      error: (error: unknown) => {
+        this.manifestBusy.set(false);
+        this.manifestError.set(this.manifestErrorMessage(error));
+      },
+    });
   }
 
   protected formatPrice(value: number): string {
@@ -123,5 +163,31 @@ export class PurchaseRecordsDialogComponent implements OnInit {
 
   private failState(error: unknown): DialogState {
     return error instanceof HttpErrorResponse && error.status === 403 ? 'forbidden' : 'error';
+  }
+
+  private manifestErrorMessage(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse)) {
+      return 'Não foi possível manifestar a NFe. Tente novamente.';
+    }
+
+    const code = (error.error as { error?: string } | null)?.error;
+    switch (code) {
+      case 'PURCHASE_WITHOUT_FISCAL':
+        return 'Esta compra não possui XML da NFe armazenado.';
+      case 'PURCHASE_NOT_MANIFESTABLE':
+        return 'Não é possível manifestar uma compra cancelada.';
+      case 'PURCHASE_NOT_FOUND':
+        return 'Compra não encontrada.';
+    }
+
+    if (error.status === 403) {
+      return 'Sem permissão para manifestar a NFe.';
+    }
+
+    if (error.status === 503) {
+      return 'O serviço de compras está temporariamente indisponível.';
+    }
+
+    return 'Não foi possível manifestar a NFe. Tente novamente.';
   }
 }

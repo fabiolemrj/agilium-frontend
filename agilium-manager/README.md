@@ -387,8 +387,10 @@ da área `3400`:
 | Ação | Tag |
 |---|---|
 | Nova compra | `TAG:2067` |
+| Importar XML da NFe | `TAG:2067` |
 | Editar (Aberta e não importada) | `TAG:2070` |
 | Cadastrar produtos pendentes (menu Ações; Aberta) | `TAG:2070` |
+| Manifestar aceite / sem aceite (aba Fiscal / NFe) | `TAG:2070` |
 | Efetivar compra (menu Ações; somente Aberta) | `TAG:2072` |
 | Cancelar (Aberta ou Efetivada) | `TAG:2068` |
 
@@ -426,15 +428,36 @@ da área `3400`:
   "Remover". Totais (produtos e compra) calculados na tela com a fórmula legada.
   Compra importada (`STIMPORTADA = 1`) abre somente leitura, sem "Salvar" e sem
   edição de itens, com aviso para usar Efetivar/Cancelar/Produtos na lista.
+- `purchase-nfe-import-dialog` (botão **Importar XML da NFe** no cabeçalho,
+  `TAG:2067`): campo de arquivo `.xml` (limite de 2 MB; arquivo vazio é
+  recusado sem chamar a API), leitura com `FileReader` e preview por
+  `POST /purchases/import-nfe/preview`. O resumo mostra emitente, destinatário,
+  fornecedor cadastrado/não cadastrado, nº/série/emissão, totais e chave de
+  acesso, avisos de chave já importada (`PURCHASE_INVOICE_KEY_IN_USE`) e de CNPJ
+  do destinatário diferente da empresa logada, além dos itens com "Produto não
+  cadastrado" (sem produto vinculado). As opções **Cadastrar o fornecedor
+  automaticamente** (quando o emitente não está cadastrado) e **Importar mesmo
+  assim (CNPJ diferente)** aparecem só quando necessárias e são obrigatórias
+  para habilitar o botão **Importar compra**; a compra é criada por
+  `POST /purchases/import-nfe` e a lista é recarregada na página 1 com a
+  mensagem "Compra importada com sucesso.". Erros de XML inválido e conflitos
+  (`PURCHASE_INVOICE_KEY_IN_USE`, `PURCHASE_SUPPLIER_NOT_FOUND`,
+  `PURCHASE_FOREIGN_COMPANY_NOT_ACCEPTED`, `400 items`/`xml`, `403`, `503`) têm
+  mensagens próprias.
 - `purchase-records-dialog` (modal `min(100%, 1120px)` com sub-abas
   `role="tab"`, aberto pelo botão de três pontos): **Itens da compra**
   (`GET /purchases/{id}/items`, com selo "Produto não cadastrado" em vermelho e
   "Pendente" para produto pendente) e **Fiscal / NFe** (`.../fiscal`, com
   manifesto, indicador de XML armazenado, chave de acesso, nº, série e data da
   nota), com carga sob demanda por aba e estados de carregamento, vazio,
-  permissão e erro com "Tentar novamente". As ações da compra (Efetivar /
-  Cadastrar produtos pendentes / Cancelar) ficam fora deste modal: no menu
-  suspenso **Ações ▾** e na linha da lista, respectivamente.
+  permissão e erro com "Tentar novamente". Com `TAG:2070` e XML armazenado, a
+  aba fiscal ganha **Manifestar aceite** e **Manifestar sem aceite**
+  (`POST /purchases/{id}/manifest`, `{ status: 1 | 2 }`, com confirmação), o
+  botão do estado atual fica desabilitado e a aba é recarregada com a mensagem
+  de sucesso; conflitos `PURCHASE_WITHOUT_FISCAL` e `PURCHASE_NOT_MANIFESTABLE`
+  têm mensagem própria. As ações da compra (Efetivar / Cadastrar produtos
+  pendentes / Cancelar) ficam fora deste modal: no menu suspenso **Ações ▾** e
+  na linha da lista, respectivamente.
 - O item `Compras` já existia no menu lateral (`app.ts`) e no painel
   (`dashboard-page.component.ts`), apontando para `/purchases`.
 

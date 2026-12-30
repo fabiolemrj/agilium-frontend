@@ -1,0 +1,196 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog nfe-import-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="nfe-import-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="nfe-import-title">Importar XML da NFe</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar importação de NFe"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (errorMessage(); as message) {
+        <p class="form-error" role="alert" data-import="error">{{ message }}</p>
+      }
+
+      <div class="import-file">
+        <label for="nfe-file">Arquivo XML da NF-e</label>
+        <input
+          id="nfe-file"
+          type="file"
+          accept=".xml,text/xml,application/xml"
+          data-input="nfe-file"
+          (change)="selectFile($event)"
+        />
+        <p class="form-note">
+          Selecione o arquivo XML da NF-e (procNFe). A compra será criada como importada, com o XML
+          armazenado, e os itens sem produto vinculado ficarão pendentes para o cadastro automático.
+        </p>
+      </div>
+
+      @if (state() === 'reading' || state() === 'loading') {
+        <p class="loading-state" data-import="loading" role="status">Lendo o XML da NFe...</p>
+      } @else if (preview(); as data) {
+        <section class="import-summary" data-import="preview" aria-label="Resumo da NFe">
+          <dl class="import-card">
+            <div class="import-party">
+              <dt>Emitente</dt>
+              <dd>
+                <strong>{{ data.supplierName }}</strong>
+                <small>{{ data.supplierDocument }}</small>
+              </dd>
+            </div>
+            <div class="import-party">
+              <dt>Destinatário</dt>
+              <dd>
+                <strong>{{ data.recipientName || '—' }}</strong>
+                <small>{{ data.recipientDocument || '—' }}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Fornecedor</dt>
+              <dd>
+                @if (data.supplier; as supplier) {
+                  <span class="import-tag import-tag-ok" data-import="supplier-found">
+                    Cadastrado · {{ supplier.name || data.supplierName }}
+                  </span>
+                } @else {
+                  <span class="import-tag import-tag-warning" data-import="supplier-missing">
+                    Não cadastrado
+                  </span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Nota fiscal</dt>
+              <dd>Nº {{ data.number || '—' }} · Série {{ data.series || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Emissão</dt>
+              <dd>{{ formatDate(data.issuedAt) }}</dd>
+            </div>
+            <div>
+              <dt>Totais</dt>
+              <dd>
+                Produtos {{ formatPrice(data.totalProducts) }} · Total {{ formatPrice(data.total) }}
+              </dd>
+            </div>
+            <div class="import-key">
+              <dt>Chave de acesso</dt>
+              <dd>{{ data.accessKey }}</dd>
+            </div>
+          </dl>
+
+          @if (data.duplicatePurchaseId) {
+            <p class="import-warning" role="alert" data-import="duplicate">
+              Esta NF-e já foi importada na compra {{ data.duplicatePurchaseCode || data.duplicatePurchaseId }}.
+            </p>
+          }
+
+          @if (!data.companyDocumentMatches) {
+            <p class="import-warning" data-import="foreign-company">
+              O CNPJ do destinatário ({{ data.recipientDocument || '—' }}) não é o da empresa
+              logada. Confirme para continuar a importação.
+            </p>
+          }
+
+          <div class="import-options">
+            @if (data.supplier === null) {
+              <label class="import-check">
+                <input
+                  type="checkbox"
+                  data-import="create-supplier"
+                  [checked]="createSupplier()"
+                  (change)="updateCreateSupplier($event)"
+                />
+                Cadastrar o fornecedor automaticamente
+              </label>
+            }
+            @if (!data.companyDocumentMatches) {
+              <label class="import-check">
+                <input
+                  type="checkbox"
+                  data-import="accept-foreign-company"
+                  [checked]="acceptForeignCompany()"
+                  (change)="updateAcceptForeignCompany($event)"
+                />
+                Importar mesmo assim (CNPJ diferente da empresa logada)
+              </label>
+            }
+          </div>
+
+          <p class="import-counts" data-import="counts">
+            {{ data.itemsCount }} item(ns) · {{ data.matchedItemsCount }} com produto vinculado ·
+            {{ data.pendingItemsCount }} produto(s) pendente(s)
+          </p>
+
+          <div class="import-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Cód. fornecedor</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Un.</th>
+                  <th scope="col" class="numeric">Qtd.</th>
+                  <th scope="col" class="numeric">Valor unit.</th>
+                  <th scope="col" class="numeric">Total</th>
+                  <th scope="col">Produto</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.items; track item.number) {
+                  <tr [attr.data-import-item]="item.number">
+                    <td>{{ item.number }}</td>
+                    <td>{{ item.supplierCode || '—' }}</td>
+                    <td>{{ item.description }}</td>
+                    <td>{{ item.unit }}</td>
+                    <td class="numeric">{{ formatQuantity(item.quantity) }}</td>
+                    <td class="numeric">{{ formatPrice(item.unitPrice) }}</td>
+                    <td class="numeric">{{ formatPrice(item.total) }}</td>
+                    <td>
+                      @if (item.productId) {
+                        <span class="product-cell">
+                          <span class="code">{{ item.productCode }}</span>
+                          {{ item.productName }}
+                        </span>
+                      } @else {
+                        <span class="import-tag import-tag-pending">Produto não cadastrado</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Cancelar</button>
+        @if (preview()) {
+          <button
+            type="button"
+            class="primary-button"
+            data-action="confirm-import"
+            [disabled]="!canImport()"
+            (click)="confirm()"
+          >
+            {{ state() === 'importing' ? 'Importando...' : 'Importar compra' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -117,6 +117,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+.manifest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.manifest-message {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #cde6df;
+  border-radius: 9px;
+  background: #f1faf7;
+  color: #1c6558;
+  font-size: 0.8rem;
+}
+
 @media (max-width: 600px) {
   .fiscal-card {
     grid-template-columns: minmax(0, 1fr);

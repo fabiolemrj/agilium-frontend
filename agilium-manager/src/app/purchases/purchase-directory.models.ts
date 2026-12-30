@@ -175,6 +175,63 @@ export interface PurchasePendingProductsResult {
   linkedItems: number;
 }
 
+export interface NFeImportPreviewItem {
+  number: number;
+  supplierCode: string | null;
+  description: string;
+  unit: string;
+  ean: string | null;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  productId: string | null;
+  productCode: string | null;
+  productName: string | null;
+  matchedBy: 'ean' | 'supplierCode' | null;
+  relation: number;
+  costPrice: number;
+}
+
+export interface NFeImportPreviewSupplier {
+  id: string;
+  name: string | null;
+  document: string;
+}
+
+export interface NFeImportPreview {
+  accessKey: string;
+  number: string;
+  series: string;
+  model: string | null;
+  issuedAt: string | null;
+  supplierDocument: string;
+  supplierName: string;
+  supplierTradeName: string | null;
+  supplier: NFeImportPreviewSupplier | null;
+  recipientDocument: string | null;
+  recipientName: string | null;
+  companyDocumentMatches: boolean;
+  duplicatePurchaseId: string | null;
+  duplicatePurchaseCode: string | null;
+  totalProducts: number;
+  total: number;
+  itemsCount: number;
+  matchedItemsCount: number;
+  pendingItemsCount: number;
+  items: NFeImportPreviewItem[];
+}
+
+export interface NFeImportRequest {
+  xml: string;
+  createSupplier: boolean;
+  acceptForeignCompany: boolean;
+}
+
+export const PURCHASE_MANIFEST_NONE = 0;
+export const PURCHASE_MANIFEST_ACCEPTED = 1;
+export const PURCHASE_MANIFEST_REJECTED = 2;
+export const PURCHASE_MANIFEST_TAG = 'TAG:2070';
+
 export type PurchaseRecordKind = 'items' | 'fiscal';
 
 export const PURCHASE_STATUS_OPEN = 1;

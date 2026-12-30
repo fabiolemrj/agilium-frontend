@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { PurchaseFormDialogComponent } from './purchase-form-dialog.component';
+import { PurchaseNFeImportDialogComponent } from './purchase-nfe-import-dialog.component';
 import { PurchaseRecordsDialogComponent } from './purchase-records-dialog.component';
 import {
   PURCHASE_STATUS_CANCELLED,
@@ -34,7 +35,12 @@ interface PurchaseActionsMenu {
 
 @Component({
   selector: 'app-purchases-page',
-  imports: [RouterLink, PurchaseFormDialogComponent, PurchaseRecordsDialogComponent],
+  imports: [
+    RouterLink,
+    PurchaseFormDialogComponent,
+    PurchaseNFeImportDialogComponent,
+    PurchaseRecordsDialogComponent,
+  ],
   templateUrl: './purchases-page.component.html',
   styleUrls: ['../shared/directory-page.scss', './purchases-page.component.scss'],
 })
@@ -52,6 +58,7 @@ export class PurchasesPageComponent implements OnInit {
   protected readonly pageCount = () => Math.max(1, Math.ceil(this.totalCount() / this.pageSize));
   protected readonly formTarget = signal<{ purchaseId: string | null } | null>(null);
   protected readonly recordsTarget = signal<{ purchaseId: string; label: string } | null>(null);
+  protected readonly importOpen = signal(false);
   protected readonly actionsMenu = signal<PurchaseActionsMenu | null>(null);
   protected readonly actionMessage = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
@@ -166,6 +173,22 @@ export class PurchasesPageComponent implements OnInit {
 
   protected closeRecords(): void {
     this.recordsTarget.set(null);
+  }
+
+  protected openImport(): void {
+    this.actionError.set(null);
+    this.actionMessage.set(null);
+    this.importOpen.set(true);
+  }
+
+  protected closeImport(): void {
+    this.importOpen.set(false);
+  }
+
+  protected onNFeImported(): void {
+    this.importOpen.set(false);
+    this.actionMessage.set('Compra importada com sucesso.');
+    this.loadPage(1);
   }
 
   protected onPurchaseSaved(created: boolean): void {

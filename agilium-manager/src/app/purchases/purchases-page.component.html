@@ -13,6 +13,16 @@
     </div>
     <div class="heading-actions">
       @if (canCreate()) {
+        <button
+          type="button"
+          class="secondary-button"
+          data-action="import-nfe"
+          (click)="openImport()"
+        >
+          Importar XML da NFe
+        </button>
+      }
+      @if (canCreate()) {
         <button type="button" class="primary-action" data-action="new-purchase" (click)="openCreate()">
           Nova compra
         </button>
@@ -265,6 +275,13 @@
       [purchaseId]="target.purchaseId"
       [purchaseLabel]="target.label"
       (cancelled)="closeRecords()"
+    />
+  }
+
+  @if (importOpen()) {
+    <app-purchase-nfe-import-dialog
+      (imported)="onNFeImported()"
+      (cancelled)="closeImport()"
     />
   }
 </section>

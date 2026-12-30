@@ -156,6 +156,36 @@
               <dt>Data da nota fiscal</dt>
               <dd>{{ formatDate(info.invoiceDate) }}</dd>
             </dl>
+
+            @if (manifestMessage(); as message) {
+              <p class="manifest-message" role="status" data-manifest="success">{{ message }}</p>
+            }
+            @if (manifestError(); as message) {
+              <p class="form-error" role="alert" data-manifest="error">{{ message }}</p>
+            }
+
+            @if (canManifest() && info.hasXml) {
+              <div class="manifest-actions" data-manifest-actions>
+                <button
+                  type="button"
+                  class="primary-button"
+                  data-action="manifest-accepted"
+                  [disabled]="manifestBusy() || info.manifestStatus === acceptedStatus"
+                  (click)="manifest(acceptedStatus)"
+                >
+                  Manifestar aceite
+                </button>
+                <button
+                  type="button"
+                  class="secondary-button"
+                  data-action="manifest-rejected"
+                  [disabled]="manifestBusy() || info.manifestStatus === rejectedStatus"
+                  (click)="manifest(rejectedStatus)"
+                >
+                  Manifestar sem aceite
+                </button>
+              </div>
+            }
           }
         </div>
       }

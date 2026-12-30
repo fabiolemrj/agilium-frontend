@@ -390,6 +390,36 @@ describe('PurchasesPageComponent', () => {
     expect(element().querySelector('[data-modal="backdrop"]')).toBeNull();
   });
 
+  it('opens the NFe import dialog with the create tag', () => {
+    authenticatedWith(['TAG:2067']);
+    httpTesting
+      .expectOne('/api/v1/purchases?page=1&pageSize=20')
+      .flush(purchasesPage([openManualPurchase]));
+    fixture.detectChanges();
+
+    const importButton = element().querySelector<HTMLButtonElement>('[data-action="import-nfe"]');
+    expect(importButton).not.toBeNull();
+    importButton!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('app-purchase-nfe-import-dialog')).not.toBeNull();
+    expect(element().textContent).toContain('Importar XML da NFe');
+
+    element()
+      .querySelector<HTMLButtonElement>('app-purchase-nfe-import-dialog .modal-close')!
+      .click();
+    fixture.detectChanges();
+    expect(element().querySelector('app-purchase-nfe-import-dialog')).toBeNull();
+  });
+
+  it('hides the NFe import button without the create tag', () => {
+    httpTesting
+      .expectOne('/api/v1/purchases?page=1&pageSize=20')
+      .flush(purchasesPage([openManualPurchase]));
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-action="import-nfe"]')).toBeNull();
+  });
+
   it('opens the sublists dialog and loads the purchase items', () => {
     httpTesting
       .expectOne('/api/v1/purchases?page=1&pageSize=20')

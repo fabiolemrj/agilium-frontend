@@ -1,12 +1,39 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AuthenticatedUser } from '../auth.models';
+import { AuthService } from '../auth.service';
 import { PurchaseRecordsDialogComponent } from './purchase-records-dialog.component';
 
 describe('PurchaseRecordsDialogComponent', () => {
   let fixture: ComponentFixture<PurchaseRecordsDialogComponent>;
   let httpTesting: HttpTestingController;
   let cancelled: boolean;
+  const userSignal = signal<AuthenticatedUser | null>(null);
+
+  function authenticatedWith(permissions: string[]): void {
+    userSignal.set({
+      id: 9,
+      userName: 'tester',
+      displayName: 'Tester',
+      companyId: 1,
+      roles: [],
+      permissions,
+    });
+  }
+
+  function fiscalInfo(manifestStatus: number) {
+    return {
+      purchaseId: '9001',
+      manifestStatus,
+      hasXml: true,
+      invoiceKey: '35240300000000000000550010000136911234567890',
+      invoiceNumber: '13691',
+      invoiceSerie: '1',
+      invoiceDate: '2024-03-05T00:00:00',
+    };
+  }
 
   const items = [
     {
@@ -82,9 +109,14 @@ describe('PurchaseRecordsDialogComponent', () => {
   }
 
   beforeEach(async () => {
+    userSignal.set(null);
     await TestBed.configureTestingModule({
       imports: [PurchaseRecordsDialogComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentUser: userSignal } },
+      ],
     }).compileComponents();
 
     httpTesting = TestBed.inject(HttpTestingController);
@@ -186,5 +218,91 @@ describe('PurchaseRecordsDialogComponent', () => {
     expect(element().querySelector('[data-records="forbidden"]')?.textContent).toContain(
       'Sem permissão para consultar os itens da compra',
     );
+  });
+
+  it('manifests the NFe with acceptance and reloads the fiscal data', () => {
+    authenticatedWith(['TAG:2070']);
+    httpTesting.expectOne('/api/v1/purchases/9001/items').flush(items);
+    fixture.detectChanges();
+    element().querySelector<HTMLButtonElement>('[data-tab="fiscal"]')!.click();
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/v1/purchases/9001/fiscal').flush(fiscalInfo(0));
+    fixture.detectChanges();
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      const accepted = element().querySelector<HTMLButtonElement>(
+        '[data-action="manifest-accepted"]',
+      )!;
+      expect(accepted.disabled).toBe(false);
+      expect(
+        element().querySelector<HTMLButtonElement>('[data-action="manifest-rejected"]')!.disabled,
+      ).toBe(false);
+
+      accepted.click();
+      fixture.detectChanges();
+
+      const request = httpTesting.expectOne('/api/v1/purchases/9001/manifest');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ status: 1 });
+      request.flush({ id: '9001' });
+      fixture.detectChanges();
+
+      httpTesting.expectOne('/api/v1/purchases/9001/fiscal').flush(fiscalInfo(1));
+      fixture.detectChanges();
+
+      expect(element().querySelector('[data-manifest="success"]')?.textContent).toContain(
+        'manifestada com aceite',
+      );
+      expect(
+        element().querySelector<HTMLButtonElement>('[data-action="manifest-accepted"]')!.disabled,
+      ).toBe(true);
+      expect(
+        element().querySelector<HTMLButtonElement>('[data-action="manifest-rejected"]')!.disabled,
+      ).toBe(false);
+    } finally {
+      confirmSpy.mockRestore();
+    }
+  });
+
+  it('maps manifest conflicts to friendly messages', () => {
+    authenticatedWith(['TAG:2070']);
+    httpTesting.expectOne('/api/v1/purchases/9001/items').flush(items);
+    fixture.detectChanges();
+    element().querySelector<HTMLButtonElement>('[data-tab="fiscal"]')!.click();
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/v1/purchases/9001/fiscal').flush(fiscalInfo(0));
+    fixture.detectChanges();
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      element().querySelector<HTMLButtonElement>('[data-action="manifest-rejected"]')!.click();
+      fixture.detectChanges();
+      httpTesting
+        .expectOne('/api/v1/purchases/9001/manifest')
+        .flush(
+          { error: 'PURCHASE_NOT_MANIFESTABLE' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      fixture.detectChanges();
+
+      expect(element().querySelector('[data-manifest="error"]')?.textContent).toContain(
+        'compra cancelada',
+      );
+    } finally {
+      confirmSpy.mockRestore();
+    }
+  });
+
+  it('hides the manifest actions without the update purchase tag', () => {
+    authenticatedWith(['TAG:1011']);
+    httpTesting.expectOne('/api/v1/purchases/9001/items').flush(items);
+    fixture.detectChanges();
+    element().querySelector<HTMLButtonElement>('[data-tab="fiscal"]')!.click();
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/v1/purchases/9001/fiscal').flush(fiscalInfo(0));
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-manifest-actions]')).toBeNull();
   });
 });

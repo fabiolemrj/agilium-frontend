@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
+  NFeImportPreview,
+  NFeImportRequest,
   PurchaseDetail,
   PurchaseFilters,
   PurchaseFiscalInfo,
@@ -87,6 +89,20 @@ export class PurchaseDirectoryService {
       `${this.purchaseUrl(purchaseId)}/auto-products`,
       null,
     );
+  }
+
+  previewNFeImport(xml: string): Observable<NFeImportPreview> {
+    return this.http.post<NFeImportPreview>(`${environment.apiBaseUrl}/purchases/import-nfe/preview`, {
+      xml,
+    });
+  }
+
+  importNFe(request: NFeImportRequest): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${environment.apiBaseUrl}/purchases/import-nfe`, request);
+  }
+
+  manifest(purchaseId: string, status: number): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.purchaseUrl(purchaseId)}/manifest`, { status });
   }
 
   private purchaseUrl(purchaseId: string): string {
