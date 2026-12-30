@@ -108,10 +108,32 @@ Fora do projeto Delphi:
       não está em campo de texto), `F5` acréscimo (`TAG:2148`), `F6` desconto
       (`TAG:2149`), `F10` confirma o pagamento e `Esc` cancela o diálogo; com o
       diálogo aberto as teclas da tela de venda ficam bloqueadas.
+- tela `/settings` (**configurações somente leitura**), acessível pelo link
+  `Configurações` em `/operations` para perfis com `TAG:1015`
+  (`Manutenção → Configurações do Sistema` no legado):
+  - consome `GET /api/v1/pdv/configuracoes?machine=...` (o nome da máquina vem
+    do `localStorage`, `agilium.pdv.machineName`);
+  - resumo com empresa, máquina, quantidade de configurações preenchidas e de
+    valores protegidos, além do aviso de somente leitura;
+  - grupos retornados pela API (`pdv`, `pre-venda`, `caixa`, `fiscal`,
+    `entrega`, `email`, `certificado` e `machine` quando a máquina tem PDV
+    associado), cada item com rótulo amigável, tipo (`Texto`, `Número`, `Valor`,
+    `Sim/Não`, `Opção`, `Protegido`), descrição, chave (`CHAVE`) e valor já
+    formatado (`Sim`/`Não`, `Saldo anterior`/`Saldo zerado`,
+    `Produção`/`Homologação`, `Ativo`/`Inativo`, `Valor fixo`/`Por km de
+    distância`);
+  - valores sensíveis (`MAIL_SENHA`, `CERTIFICADO_SENHA`,
+    `MONITOR_SENHA_CERTIFICADO`, `DSSENHA_CERT`) nunca são enviados pela API:
+    aparecem como `••••••` quando preenchidos, com selo `Protegido`;
+  - configurações não preenchidas aparecem tracejadas com `—`; nenhum campo ou
+    botão de gravação é exibido (tela sem formulário de edição);
+  - estados de carregando, sem permissão (`403`), erro com `Tentar novamente` e
+    botão `Atualizar`.
 
 Pendente: cupom em impressora térmica, NFC-e (emissão/cancelamento), gaveta,
-balança, TEF e lista de vendas do turno. O nome da máquina usado no `abrir caixa`
-fica guardado em `localStorage` (`agilium.pdv.machineName`).
+balança, TEF, lista de vendas do turno e gravação de configurações (a tela é
+somente leitura). O nome da máquina usado no `abrir caixa` fica guardado em
+`localStorage` (`agilium.pdv.machineName`).
 
 ## Desenvolvimento
 
@@ -150,6 +172,9 @@ src/app/
     sale-page.component.*
     payment-dialog.component.*
     cancel-sale-dialog.component.*
+  settings/
+    settings.models.ts | settings.service.ts
+    settings-page.component.*
   shared/
     shortcuts.ts
   environments/environment.ts

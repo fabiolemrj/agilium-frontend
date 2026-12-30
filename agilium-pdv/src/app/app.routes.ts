@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./sale/sale-page.component').then((m) => m.SalePageComponent),
       },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./settings/settings-page.component').then((m) => m.SettingsPageComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -24,6 +24,15 @@
           </a>
         }
       }
+      @if (canViewSettings()) {
+        <a
+          class="secondary-button"
+          routerLink="/settings"
+          data-action="open-settings"
+        >
+          Configurações
+        </a>
+      }
       <button
         type="button"
         class="secondary-button"

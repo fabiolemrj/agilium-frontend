@@ -3,6 +3,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { SALE_CANCEL_TAG, SALE_TAG } from '../sale/sale.models';
+import { SETTINGS_TAG } from '../settings/settings.models';
 import { addShortcutListener, normalizeShortcut } from '../shared/shortcuts';
 import {
   CashMovementPayload,
@@ -59,6 +60,7 @@ export class OperationsPageComponent implements OnInit, OnDestroy {
   protected readonly canLookupSale = computed(
     () => this.hasPermission(SALE_TAG) || this.hasPermission(SALE_CANCEL_TAG),
   );
+  protected readonly canViewSettings = computed(() => this.hasPermission(SETTINGS_TAG));
   protected readonly cashOpen = computed(() => (this.status()?.cash ?? null) !== null);
 
   ngOnInit(): void {

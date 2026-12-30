@@ -347,4 +347,30 @@ describe('OperationsPageComponent', () => {
       navigate.mockRestore();
     }
   });
+
+  it('shows the settings link in the header only with the settings tag', () => {
+    authenticatedWith(['TAG:2134']);
+    createPage();
+    flushStatus(openStatus);
+    expect(element().querySelector('[data-action="open-settings"]')).toBeNull();
+
+    authenticatedWith(['TAG:2134', 'TAG:1015']);
+    createPage();
+    flushStatus(openStatus);
+    const link = element().querySelector<HTMLAnchorElement>('[data-action="open-settings"]');
+    expect(link).not.toBeNull();
+    expect(link!.getAttribute('href')).toBe('/settings');
+  });
+
+  it('offers the read-only settings screen when the operator only has the settings tag', () => {
+    authenticatedWith(['TAG:1015']);
+    createPage();
+
+    expect(element().querySelector('[data-state="forbidden"]')).not.toBeNull();
+    const link = element().querySelector<HTMLAnchorElement>('[data-action="open-settings"]');
+    expect(link).not.toBeNull();
+    expect(link!.textContent).toContain('Configurações');
+    expect(link!.getAttribute('href')).toBe('/settings');
+    httpTesting.expectNone('/api/v1/pdv/operator/status');
+  });
 });
