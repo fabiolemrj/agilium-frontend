@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { OperatorService } from '../operations/operator.service';
 import { addShortcutListener, normalizeShortcut } from '../shared/shortcuts';
@@ -56,6 +56,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
 
   private nextLineKey = 1;
   private removeShortcutListener: (() => void) | null = null;
+  private lookupSubscription: Subscription | null = null;
 
   protected readonly state = signal<PageState>('loading');
   protected readonly lookups = signal<SaleLookups | null>(null);
@@ -93,6 +94,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
   protected readonly saleDetail = signal<SaleDetail | null>(null);
   protected readonly saleLookupError = signal<string | null>(null);
   protected readonly saleLookupLoading = signal(false);
+  protected readonly saleLookupHasContent = signal(false);
   protected readonly cancelDialogOpen = signal(false);
   protected readonly cancelSubmitting = signal(false);
   protected readonly cancelServerError = signal<string | null>(null);
@@ -170,6 +172,8 @@ export class SalePageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.removeShortcutListener?.();
     this.removeShortcutListener = null;
+    this.lookupSubscription?.unsubscribe();
+    this.lookupSubscription = null;
   }
 
   protected handleShortcut(event: KeyboardEvent): void {
@@ -615,7 +619,11 @@ export class SalePageComponent implements OnInit, OnDestroy {
   }
 
   protected updateSaleQuery(event: Event): void {
-    this.saleQuery.set(readValue(event));
+    const value = readValue(event);
+    this.saleQuery.set(value);
+    if (value.length > 0) {
+      this.saleLookupHasContent.set(true);
+    }
   }
 
   protected lookupSale(event: Event): void {
@@ -623,8 +631,21 @@ export class SalePageComponent implements OnInit, OnDestroy {
     this.lookupSaleById();
   }
 
+  protected clearSaleLookup(): void {
+    this.lookupSubscription?.unsubscribe();
+    this.lookupSubscription = null;
+    this.saleQuery.set('');
+    this.saleDetail.set(null);
+    this.saleLookupError.set(null);
+    this.saleLookupLoading.set(false);
+    this.saleLookupHasContent.set(false);
+    this.closeCancelDialog();
+    this.focusElement('#sale-lookup-id');
+  }
+
   protected lookupSaleById(): void {
     this.saleLookupError.set(null);
+    this.saleLookupHasContent.set(true);
     const number = this.saleQuery().trim();
     if (!/^\d{1,9}$/.test(number) || Number(number) <= 0) {
       this.saleLookupError.set(
@@ -633,14 +654,17 @@ export class SalePageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.lookupSubscription?.unsubscribe();
     this.saleLookupLoading.set(true);
-    this.service.getSaleByNumber(number).subscribe({
+    this.lookupSubscription = this.service.getSaleByNumber(number).subscribe({
       next: (detail) => {
         this.saleLookupLoading.set(false);
+        this.lookupSubscription = null;
         this.saleDetail.set(detail);
       },
       error: (error: unknown) => {
         this.saleLookupLoading.set(false);
+        this.lookupSubscription = null;
         this.saleDetail.set(null);
         this.saleLookupError.set(this.describeLookupError(error, number));
       },
@@ -863,6 +887,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
         this.saleDetail.set(detail);
         this.saleQuery.set(String(detail.number));
         this.saleLookupError.set(null);
+        this.saleLookupHasContent.set(true);
       },
       error: () => {
         if (!silent) {

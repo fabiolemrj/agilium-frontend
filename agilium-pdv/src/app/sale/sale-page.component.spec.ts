@@ -537,6 +537,69 @@ describe('SalePageComponent', () => {
     expect(label?.textContent).toContain('caixa nº 2392');
   });
 
+  it('clears the lookup fields, detail and errors with the Limpar button', () => {
+    authenticatedWith(['TAG:2143', 'TAG:2144']);
+    createPage();
+    flushReady();
+
+    const clearButton = () =>
+      element().querySelector<HTMLButtonElement>('[data-action="clear-lookup"]')!;
+
+    expect(clearButton().disabled).toBe(true);
+
+    setInput('#sale-lookup-id', '12');
+    expect(clearButton().disabled).toBe(false);
+    element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/v1/pdv/venda/numero/12').flush(detail);
+    fixture.detectChanges();
+    expect(element().querySelector('[data-sale-detail]')).not.toBeNull();
+
+    element().querySelector<HTMLButtonElement>('[data-action="open-cancel-sale"]')!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('app-cancel-sale-dialog')).not.toBeNull();
+
+    clearButton().click();
+    fixture.detectChanges();
+
+    expect(element().querySelector<HTMLInputElement>('#sale-lookup-id')!.value).toBe('');
+    expect(element().querySelector('[data-sale-detail]')).toBeNull();
+    expect(element().querySelector('[data-lookup-error]')).toBeNull();
+    expect(element().querySelector('app-cancel-sale-dialog')).toBeNull();
+    expect(document.activeElement).toBe(element().querySelector('#sale-lookup-id'));
+    expect(clearButton().disabled).toBe(true);
+  });
+
+  it('clears a lookup error with the Limpar button and cancels an in-flight lookup', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    setInput('#sale-lookup-id', 'abc');
+    element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(element().querySelector('[data-lookup-error]')).not.toBeNull();
+
+    element().querySelector<HTMLButtonElement>('[data-action="clear-lookup"]')!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('[data-lookup-error]')).toBeNull();
+    expect(element().querySelector<HTMLInputElement>('#sale-lookup-id')!.value).toBe('');
+
+    setInput('#sale-lookup-id', '12');
+    element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    const pending = httpTesting.expectOne('/api/v1/pdv/venda/numero/12');
+    element().querySelector<HTMLButtonElement>('[data-action="clear-lookup"]')!.click();
+    fixture.detectChanges();
+
+    expect(pending.cancelled).toBe(true);
+    expect(element().querySelector<HTMLButtonElement>('[data-action="lookup-sale"]')!.disabled).toBe(
+      false,
+    );
+    expect(element().querySelector('[data-sale-detail]')).toBeNull();
+    expect(element().querySelector<HTMLInputElement>('#sale-lookup-id')!.value).toBe('');
+  });
+
   it('cancels an active sale through the dialog', () => {
     authenticatedWith(['TAG:2143', 'TAG:2144']);
     createPage();

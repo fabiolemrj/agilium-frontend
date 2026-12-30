@@ -618,6 +618,17 @@
             (input)="updateSaleQuery($event)"
           />
           <button
+            type="button"
+            class="secondary-button"
+            data-action="clear-lookup"
+            aria-label="Limpar campos da consulta"
+            title="Limpar campos"
+            [disabled]="!saleLookupHasContent() && !saleLookupLoading()"
+            (click)="clearSaleLookup()"
+          >
+            Limpar
+          </button>
+          <button
             type="submit"
             class="secondary-button"
             data-action="lookup-sale"

@@ -87,6 +87,12 @@ Fora do projeto Delphi:
     `Venda nº N não encontrada no caixa aberto` (404) e `Não existe caixa aberto
     para este operador` (409 `CASH_NOT_OPEN`); após finalizar, o detalhe da
     venda é carregado pelo ID retornado em `POST /api/v1/pdv/venda`;
+  - botão **`Limpar`** (`[data-action="clear-lookup"]`) no formulário de
+    consulta/cancelamento: limpa o número digitado, o detalhe da venda, a
+    mensagem de erro, fecha o diálogo de cancelamento, cancela a consulta em
+    andamento (unsubscribe) e devolve o foco ao campo `#sale-lookup-id`; fica
+    desabilitado quando não há conteúdo; o campo de consulta é controlado por
+    `updateSaleQuery` e `clearSaleLookup`;
   - **teclas de atalho** (capturadas na fase de captura do `keydown` do
     `document` por `shared/shortcuts.ts`, funcionando mesmo com o foco em campos
     de entrada):
