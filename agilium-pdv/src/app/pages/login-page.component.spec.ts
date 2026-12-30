@@ -95,6 +95,46 @@ describe('LoginPageComponent', () => {
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('shows the company authorization message returned by the API', async () => {
+    login = vi.fn(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            statusText: 'Unauthorized',
+            error: { error: 'USER_NOT_AUTHORIZED_FOR_COMPANY' },
+          }),
+      ),
+    );
+    const fixture = await configure();
+
+    fillAndSubmit(fixture);
+
+    expect(element(fixture).querySelector('.login-error')?.textContent).toContain(
+      'não está autorizado para a empresa selecionada',
+    );
+  });
+
+  it('shows the license validation message returned by the API', async () => {
+    login = vi.fn(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 401,
+            statusText: 'Unauthorized',
+            error: { error: 'LICENSE_VALIDATION_PENDING' },
+          }),
+      ),
+    );
+    const fixture = await configure();
+
+    fillAndSubmit(fixture);
+
+    expect(element(fixture).querySelector('.login-error')?.textContent).toContain(
+      'validação da licença está pendente',
+    );
+  });
+
   it('shows an error when the companies cannot be loaded', async () => {
     getCompanies = vi.fn(() => throwError(() => ({ status: 503, error: null })));
     const fixture = await configure();

@@ -6,7 +6,11 @@ Frontend Angular 22 da frente de loja do Agilium, consumindo a `Agilium.PDV.API`
 
 Primeira fatia entregue (fora do projeto Delphi):
 
-- login do operador (`POST /api/v1/auth/login`, JWT com `application = PDV`);
+- login do operador (`POST /api/v1/auth/login`, JWT com `application = PDV`) com
+  mensagens específicas para `USER_NOT_AUTHORIZED_FOR_COMPANY`, `USER_INACTIVE`,
+  `LICENSE_NOT_FOUND`, `LICENSE_VALIDATION_PENDING`,
+  `LICENSE_ONLINE_VALIDATION_REQUIRED` e `LICENSE_INVALID` (códigos devolvidos
+  pela PDV API em `Development`);
 - shell com barra superior, operador logado e logout;
 - tela `/operations` com o status do operador (`GET /api/v1/pdv/operator/status`):
   - turno aberto (número, data, abertura);

@@ -118,7 +118,25 @@ export class LoginPageComponent implements OnInit {
       return 'Não foi possível conectar à API do PDV. Verifique se ela está disponível.';
     }
     if (error.status === 401) {
-      return 'Credenciais, empresa ou licença inválidas.';
+      switch (this.getErrorCode(error)) {
+        case 'USER_NOT_AUTHORIZED_FOR_COMPANY':
+          return 'Este usuário não está autorizado para a empresa selecionada.';
+        case 'USER_INACTIVE':
+          return 'Usuário inativo. Procure o administrador para reativá-lo.';
+        case 'LICENSE_NOT_FOUND':
+          return 'Não foi encontrada licença para a empresa selecionada.';
+        case 'LICENSE_VALIDATION_PENDING':
+        case 'LICENSE_ONLINE_VALIDATION_REQUIRED':
+          return 'A validação da licença está pendente. Verifique a validação periódica no Agilium Manager.';
+        case 'LICENSE_INVALID': {
+          const diagnostic = this.getErrorText(error, 'licenseValidationResult');
+          return diagnostic
+            ? `Licença inválida para esta empresa (${diagnostic}).`
+            : 'Licença inválida para esta empresa.';
+        }
+        default:
+          return 'Credenciais, empresa ou licença inválidas.';
+      }
     }
     if (error.status === 403 && this.getErrorCode(error) === 'PASSWORD_CHANGE_REQUIRED') {
       return 'É necessário trocar a senha temporária. O fluxo de troca ainda não está integrado.';
@@ -140,14 +158,18 @@ export class LoginPageComponent implements OnInit {
   }
 
   private getErrorCode(error: HttpErrorResponse): string | null {
+    return this.getErrorText(error, 'error');
+  }
+
+  private getErrorText(error: HttpErrorResponse, key: string): string | null {
     const body: unknown = error.error;
     if (
       typeof body === 'object' &&
       body !== null &&
-      'error' in body &&
-      typeof body.error === 'string'
+      key in body &&
+      typeof (body as Record<string, unknown>)[key] === 'string'
     ) {
-      return body.error;
+      return (body as Record<string, unknown>)[key] as string;
     }
     return null;
   }
