@@ -9,6 +9,15 @@
       </p>
     </div>
     <div class="heading-actions">
+      @if (state() === 'ready' && cashOpen()) {
+        @if (canSell()) {
+          <a class="primary-button" routerLink="/sale" data-action="open-sale">Venda (F10)</a>
+        } @else if (canLookupSale()) {
+          <a class="secondary-button" routerLink="/sale" data-action="open-sale">
+            Consultar venda
+          </a>
+        }
+      }
       <button
         type="button"
         class="secondary-button"

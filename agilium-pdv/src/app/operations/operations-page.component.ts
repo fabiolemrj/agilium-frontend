@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { SALE_CANCEL_TAG, SALE_TAG } from '../sale/sale.models';
 import {
   CashMovementPayload,
   CLOSE_CASH_TAG,
@@ -24,7 +26,7 @@ type PageState = 'loading' | 'ready' | 'forbidden' | 'error';
 
 @Component({
   selector: 'app-operations-page',
-  imports: [OperationDialogComponent],
+  imports: [RouterLink, OperationDialogComponent],
   templateUrl: './operations-page.component.html',
   styleUrl: './operations-page.component.scss',
 })
@@ -49,6 +51,11 @@ export class OperationsPageComponent implements OnInit {
   protected readonly canCloseCash = computed(() => this.hasPermission(CLOSE_CASH_TAG));
   protected readonly canWithdraw = computed(() => this.hasPermission(WITHDRAWAL_TAG));
   protected readonly canSupply = computed(() => this.hasPermission(SUPPLY_TAG));
+  protected readonly canSell = computed(() => this.hasPermission(SALE_TAG));
+  protected readonly canLookupSale = computed(
+    () => this.hasPermission(SALE_TAG) || this.hasPermission(SALE_CANCEL_TAG),
+  );
+  protected readonly cashOpen = computed(() => (this.status()?.cash ?? null) !== null);
 
   ngOnInit(): void {
     if (!this.canViewStatus()) {

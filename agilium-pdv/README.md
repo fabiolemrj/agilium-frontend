@@ -4,7 +4,7 @@ Frontend Angular 22 da frente de loja do Agilium, consumindo a `Agilium.PDV.API`
 
 ## Estado atual
 
-Primeira fatia entregue (fora do projeto Delphi):
+Fora do projeto Delphi:
 
 - login do operador (`POST /api/v1/auth/login`, JWT com `application = PDV`) com
   mensagens específicas para `USER_NOT_AUTHORIZED_FOR_COMPANY`, `USER_INACTIVE`,
@@ -18,10 +18,37 @@ Primeira fatia entregue (fora do projeto Delphi):
   - ações de `Abrir turno` (`TAG:2135`), `Fechar turno` (`TAG:2136`),
     `Abrir caixa` (`TAG:2138`), `Fechar caixa` (`TAG:2139`),
     `Sangria` (`TAG:2140`) e `Suprimento` (`TAG:2141`);
-  - diálogos para máquina do caixa, observações de fechamento, sangria final e movimentos.
+  - diálogos para máquina do caixa, observações de fechamento, sangria final e movimentos;
+  - atalho `Venda (F10)` → `/sale` quando o caixa está aberto e o perfil tem
+    `TAG:2143` (ou `Consultar venda` com `TAG:2144`).
+- tela `/sale` (venda):
+  - lançamento de produtos por código, código de barras ou descrição
+    (`GET /api/v1/pdv/venda/produtos`) com quantidade; item único entra direto,
+    vários resultados aparecem para seleção; combos exibem os componentes;
+    bloqueio de estoque no cliente quando `ESTOQUE_PERMITENEGATIVO <> 'S'`
+    (`negativeStockAllowed = false` do lookup);
+  - carrinho com sequência, quantidade, preço unitário, total e remoção de item
+    (`TAG:2147`), com recálculo de subtotal/total;
+  - acréscimo (`TAG:2148`) e desconto (`TAG:2149`), mutuamente exclusivos como
+    no legado, com validação de desconto menor que o subtotal;
+  - cliente: busca por código, nome ou CPF/CNPJ (`GET /api/v1/pdv/venda/clientes`),
+    seleção, remoção e campo de CPF/CNPJ da venda;
+  - pagamento em diálogo: formas ativas (`GET /api/v1/pdv/venda/lookups`), valor,
+    NSU para cartões, parcelas para crédito, vale por código de barras/número
+    (`GET /api/v1/pdv/venda/vale`), cálculo de pago/falta/troco, bloqueio de
+    troco quando formas sem troco já quitam a venda e remoção de pagamentos;
+  - finalização (`POST /api/v1/pdv/venda`) com mapeamento de erros
+    (`INSUFFICIENT_STOCK`, `PRODUCT_INACTIVE`, `CASH_OPENED_ON_ANOTHER_MACHINE`,
+    `FISCAL_EMISSION_REQUIRED`, `INCREASE_NOT_ALLOWED`, `DISCOUNT_NOT_ALLOWED`,
+    etc.), cartão de sucesso com número/total/troco e impressão do cupom em nova
+    janela (conteúdo escapado);
+  - consulta/cancelamento por ID da venda (`GET /api/v1/pdv/venda/{id}`) com
+    itens, pagamentos, status e cancelamento (`TAG:2144`, justificativa com no
+    mínimo 15 caracteres, `POST /api/v1/pdv/venda/{id}/cancelar`); vendas com
+    NFC-e emitida são recusadas pelo servidor (`SALE_HAS_FISCAL_DOCUMENT`).
 
-Pendente: tela de venda (itens, acréscimo/desconto, cliente, pagamento, impressão),
-consulta/cancelamento de venda e cupom. O nome da máquina usado no `abrir caixa`
+Pendente: cupom em impressora térmica, NFC-e (emissão/cancelamento), gaveta,
+balança, TEF e lista de vendas do turno. O nome da máquina usado no `abrir caixa`
 fica guardado em `localStorage` (`agilium.pdv.machineName`).
 
 ## Desenvolvimento
@@ -56,6 +83,11 @@ src/app/
     operator.models.ts | operator.service.ts
     operations-page.component.*
     operation-dialog.component.*
+  sale/
+    sale.models.ts | sale.service.ts
+    sale-page.component.*
+    payment-dialog.component.*
+    cancel-sale-dialog.component.*
   environments/environment.ts
 ```
 

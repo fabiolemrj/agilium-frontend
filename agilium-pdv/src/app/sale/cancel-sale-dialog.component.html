@@ -1,0 +1,46 @@
+<div class="dialog-backdrop" role="presentation">
+  <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="cancel-sale-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">VENDA</p>
+        <h2 id="cancel-sale-title">Cancelar venda nº {{ saleNumber() }}</h2>
+      </div>
+      <button type="button" class="icon-button" aria-label="Fechar" (click)="cancel()">×</button>
+    </header>
+
+    <form class="dialog-form" novalidate (submit)="submit($event)">
+      <p class="dialog-hint">
+        Informe a justificativa do cancelamento. A venda precisa estar ativa e com o caixa aberto;
+        vendas com NFC-e emitida não podem ser canceladas por aqui.
+      </p>
+
+      <label for="cancel-sale-reason">Justificativa</label>
+      <textarea
+        id="cancel-sale-reason"
+        rows="4"
+        [value]="reason()"
+        [attr.maxlength]="maximumLength"
+        (input)="updateReason($event)"
+      ></textarea>
+      <small class="field-hint">
+        Mínimo de {{ minimumLength }} caracteres. {{ reason().trim().length }} digitado(s).
+      </small>
+
+      @if (error() ?? serverError(); as message) {
+        <p class="dialog-error" role="alert" data-cancel-error>{{ message }}</p>
+      }
+
+      <footer class="dialog-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Voltar</button>
+        <button
+          type="submit"
+          class="danger-button"
+          data-action="confirm-cancel-sale"
+          [disabled]="submitting()"
+        >
+          {{ submitting() ? 'Cancelando...' : 'Cancelar venda' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

@@ -1,0 +1,265 @@
+:host {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+}
+
+.dialog-backdrop {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  background: rgb(10 25 30 / 46%);
+}
+
+.dialog-card {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 26px 80px rgb(10 30 36 / 26%);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 12px;
+  border-bottom: 1px solid #eef2f4;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #168075;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+h2 {
+  margin: 0;
+  color: #17212b;
+  font-family: Manrope, 'DM Sans', 'Segoe UI', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.icon-button {
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid #e2e9eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #55666e;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.dialog-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 24px 4px;
+  overflow-y: auto;
+}
+
+.payment-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e9eb;
+  border-radius: 12px;
+  background: #f7fafb;
+}
+
+.payment-summary > div {
+  display: grid;
+  gap: 4px;
+}
+
+.payment-summary span {
+  color: #6b7b83;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.payment-summary strong {
+  color: #17212b;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-lines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #e2e9eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.payment-line-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: #26373e;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.payment-line-name small {
+  color: #7d8b92;
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.payment-line-amount {
+  color: #17212b;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.remove-button {
+  min-width: 28px;
+  min-height: 28px;
+  border: 1px solid #e2e9eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #8d342d;
+  line-height: 1;
+}
+
+.payment-form {
+  display: grid;
+}
+
+label {
+  margin: 10px 0 6px;
+  color: #35474f;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+label:first-of-type {
+  margin-top: 0;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 41px;
+  padding: 0 12px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26373e;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+select {
+  cursor: pointer;
+}
+
+input:focus,
+select:focus {
+  border-color: #3b9c8f;
+  outline: 3px solid rgb(59 156 143 / 13%);
+}
+
+.add-button {
+  margin-top: 14px;
+}
+
+.dialog-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #efd0cd;
+  border-radius: 9px;
+  background: #fff7f6;
+  color: #8d342d;
+  font-size: 0.76rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 24px 22px;
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.primary-button {
+  border: 0;
+  background: #16796f;
+  color: #fff;
+}
+
+.primary-button:hover:not(:disabled),
+.primary-button:focus-visible {
+  background: #12675f;
+  outline: 3px solid rgb(22 121 111 / 18%);
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.secondary-button {
+  border: 1px solid #dce5e7;
+  background: #fff;
+  color: #35474f;
+}
+
+.secondary-button:hover:not(:disabled),
+.secondary-button:focus-visible {
+  border-color: #b9c9cc;
+  background: #f3f7f8;
+  outline: none;
+}
+
+.secondary-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+@media (max-width: 560px) {
+  .dialog-header,
+  .dialog-body,
+  .dialog-actions {
+    padding-inline: 16px;
+  }
+
+  .payment-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

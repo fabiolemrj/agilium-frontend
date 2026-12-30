@@ -20,6 +20,11 @@ export const routes: Routes = [
             (m) => m.OperationsPageComponent,
           ),
       },
+      {
+        path: 'sale',
+        loadComponent: () =>
+          import('./sale/sale-page.component').then((m) => m.SalePageComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

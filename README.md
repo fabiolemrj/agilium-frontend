@@ -11,11 +11,11 @@ Repositório dos aplicativos Angular da plataforma Agilium (fora da raiz Delphi)
 
 ## agilium-pdv (estado atual)
 
-Primeira fatia implementada: login do operador, shell autenticado e tela
-`/operations` com o status do turno/caixa e as ações de abrir/fechar turno,
-abrir/fechar caixa, sangria e suprimento (com diálogos e validação). A tela de
-venda, consulta/cancelamento e cupom ficam para as próximas fatias. Detalhes em
-`agilium-pdv/README.md`.
+Implementado: login do operador, shell autenticado, tela `/operations` (status do
+turno/caixa e ações de abrir/fechar turno, abrir/fechar caixa, sangria e
+suprimento) e tela `/sale` (lançamento de produtos, carrinho, acréscimo/desconto,
+cliente, pagamento com troco/NSU/parcelas/vale, finalização com cupom e
+consulta/cancelamento de venda). Detalhes em `agilium-pdv/README.md`.
 
 ## Como rodar
 

@@ -1,0 +1,594 @@
+<section class="sale-page">
+  <a class="back-link" routerLink="/operations">
+    <span aria-hidden="true">←</span> Operação de caixa
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">FRENTE DE LOJA</p>
+      <h1>Venda</h1>
+      <p class="page-description">
+        Lance produtos por código, código de barras ou descrição, aplique acréscimo ou desconto,
+        selecione o cliente, efetue o pagamento e finalize a venda.
+      </p>
+    </div>
+    <div class="heading-actions">
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="start-new-sale"
+        [disabled]="submitting()"
+        (click)="startNewSale()"
+      >
+        Nova venda
+      </button>
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="reload"
+        [disabled]="state() === 'loading'"
+        (click)="reload()"
+      >
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  @if (successMessage(); as message) {
+    <p class="action-message action-success" role="status" data-success-message>{{ message }}</p>
+  }
+  @if (errorMessage(); as message) {
+    <p class="action-message action-error" role="alert" data-error-message>{{ message }}</p>
+  }
+  @if (receiptError(); as message) {
+    <p class="action-message action-error" role="alert" data-receipt-error>{{ message }}</p>
+  }
+
+  @if (state() === 'loading') {
+    <p class="state-message" data-state="loading" role="status">Carregando dados da venda...</p>
+  } @else if (state() === 'forbidden') {
+    <p class="state-message state-error" data-state="forbidden" role="alert">
+      Sem permissão para operar a venda. Verifique as permissões do seu perfil.
+    </p>
+  } @else if (state() === 'error') {
+    <div class="state-message state-error" data-state="error" role="alert">
+      <p>Não foi possível carregar os dados da venda.</p>
+      <button type="button" class="secondary-button" (click)="reload()">Tentar novamente</button>
+    </div>
+  } @else {
+    @if (cashOpen()) {
+      <section class="context-bar" data-cash-context>
+        <span class="badge badge-open">Caixa aberto</span>
+        <span>Caixa nº {{ cashNumber() ?? '—' }}</span>
+        @if (turnNumber(); as number) {
+          <span class="context-divider" aria-hidden="true">·</span>
+          <span>Turno nº {{ number }}</span>
+        }
+      </section>
+    } @else {
+      <section class="warning-box" data-state="no-cash" role="status">
+        <p>Não existe um caixa aberto para este operador. Não é possível iniciar uma nova venda.</p>
+        <a class="secondary-button" routerLink="/operations">Ir para operação de caixa</a>
+      </section>
+    }
+
+    @if (cashOpen() && canSale()) {
+      @if (fiscalBlocked()) {
+        <p class="warning-box" data-fiscal-warning role="alert">
+          Esta empresa exige emissão de NFC-e para concluir a venda; a finalização pelo PDV não está
+          habilitada. Os itens podem ser lançados, mas a conclusão será recusada.
+        </p>
+      }
+
+      <div class="sale-layout">
+        <div class="sale-main">
+          <section class="panel" aria-label="Lançamento de produtos">
+            <header class="panel-header">
+              <h2>Produtos</h2>
+            </header>
+
+            <form class="product-form" novalidate (submit)="searchProducts($event)">
+              <div class="field field-query">
+                <label for="sale-product-query">Código, código de barras ou descrição</label>
+                <input
+                  id="sale-product-query"
+                  type="text"
+                  autocomplete="off"
+                  [value]="query()"
+                  [attr.maxlength]="maximumQueryLength"
+                  (input)="updateQuery($event)"
+                />
+              </div>
+              <div class="field field-quantity">
+                <label for="sale-item-quantity">Quantidade</label>
+                <input
+                  id="sale-item-quantity"
+                  type="text"
+                  inputmode="decimal"
+                  [value]="quantity()"
+                  (input)="updateQuantity($event)"
+                />
+              </div>
+              <button
+                type="submit"
+                class="primary-button"
+                data-action="search-product"
+                [disabled]="searching()"
+              >
+                {{ searching() ? 'Pesquisando...' : 'Adicionar' }}
+              </button>
+            </form>
+
+            @if (searchMessage(); as message) {
+              <p class="inline-message" role="alert" data-search-message>{{ message }}</p>
+            }
+
+            @if (searchResults().length > 0) {
+              <ul class="result-list" aria-label="Produtos encontrados">
+                @for (product of searchResults(); track product.productId) {
+                  <li>
+                    <button
+                      type="button"
+                      class="result-button"
+                      [attr.data-product-option]="product.productId"
+                      (click)="selectProduct(product)"
+                    >
+                      <span class="result-code">{{ product.code }}</span>
+                      <span class="result-name">{{ product.name }}</span>
+                      <span class="result-meta">
+                        {{ product.typeLabel }} · {{ formatMoney(product.price) }} · estoque
+                        {{ formatQuantity(product.stockQuantity) }}
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (cart().length === 0) {
+              <p class="empty-cart" data-empty-cart>Nenhum item lançado.</p>
+            } @else {
+              <div class="table-wrap">
+                <table class="sale-table" aria-label="Itens da venda">
+                  <thead>
+                    <tr>
+                      <th scope="col">Seq.</th>
+                      <th scope="col">Produto</th>
+                      <th scope="col" class="numeric">Qtd.</th>
+                      <th scope="col" class="numeric">Unit.</th>
+                      <th scope="col" class="numeric">Total</th>
+                      <th scope="col"><span class="sr-only">Ações</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of cart(); track line.key) {
+                      <tr [attr.data-cart-line]="line.productId">
+                        <td class="numeric">{{ $index + 1 }}</td>
+                        <td>
+                          <span class="line-code">{{ line.code }}</span>
+                          {{ line.name }}
+                          @if (line.components.length > 0) {
+                            <small class="line-components">
+                              Combo:
+                              @for (component of line.components; track component.productId) {
+                                {{ component.code }} {{ component.name }} ({{ component.quantity }}x)
+                              }
+                            </small>
+                          }
+                        </td>
+                        <td class="numeric">{{ formatQuantity(line.quantity) }}</td>
+                        <td class="numeric">{{ formatMoney(line.unitPrice) }}</td>
+                        <td class="numeric" data-line-total>{{ formatMoney(lineTotal(line)) }}</td>
+                        <td class="numeric">
+                          @if (canCancelItem()) {
+                            <button
+                              type="button"
+                              class="remove-button"
+                              data-action="remove-item"
+                              aria-label="Cancelar item"
+                              (click)="removeItem(line.key)"
+                            >
+                              ×
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="sale-side">
+          <section class="panel" aria-label="Totais da venda">
+            <header class="panel-header">
+              <h2>Totais</h2>
+            </header>
+            <dl class="totals">
+              <div>
+                <dt>Subtotal</dt>
+                <dd data-subtotal>{{ formatMoney(subtotal()) }}</dd>
+              </div>
+              <div>
+                <dt>Acréscimo</dt>
+                <dd>
+                  @if (canIncrease()) {
+                    <input
+                      class="total-input"
+                      type="text"
+                      inputmode="decimal"
+                      placeholder="0,00"
+                      aria-label="Acréscimo"
+                      data-input="increase"
+                      [value]="increaseText()"
+                      (input)="updateIncrease($event)"
+                    />
+                  } @else {
+                    {{ formatMoney(0) }}
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Desconto</dt>
+                <dd>
+                  @if (canDiscount()) {
+                    <input
+                      class="total-input"
+                      type="text"
+                      inputmode="decimal"
+                      placeholder="0,00"
+                      aria-label="Desconto"
+                      data-input="discount"
+                      [value]="discountText()"
+                      (input)="updateDiscount($event)"
+                    />
+                  } @else {
+                    {{ formatMoney(0) }}
+                  }
+                </dd>
+              </div>
+              <div class="totals-total">
+                <dt>Total</dt>
+                <dd data-total>{{ formatMoney(total()) }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="panel" aria-label="Cliente">
+            <header class="panel-header">
+              <h2>Cliente</h2>
+            </header>
+
+            @if (selectedCustomer(); as customer) {
+              <div class="selected-customer" data-selected-customer>
+                <div>
+                  <strong>{{ customer.name }}</strong>
+                  <small>{{ customer.code }}</small>
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  data-action="clear-customer"
+                  aria-label="Remover cliente"
+                  (click)="clearCustomer()"
+                >
+                  ×
+                </button>
+              </div>
+            } @else {
+              <form class="customer-form" novalidate (submit)="searchCustomers($event)">
+                <label for="sale-customer-query">Código, nome ou CPF/CNPJ</label>
+                <div class="customer-input-row">
+                  <input
+                    id="sale-customer-query"
+                    type="text"
+                    autocomplete="off"
+                    [value]="customerQuery()"
+                    [attr.maxlength]="maximumQueryLength"
+                    (input)="updateCustomerQuery($event)"
+                  />
+                  <button
+                    type="submit"
+                    class="secondary-button"
+                    data-action="search-customer"
+                    [disabled]="customerSearching()"
+                  >
+                    Buscar
+                  </button>
+                </div>
+              </form>
+            }
+
+            @if (customerMessage(); as message) {
+              <p class="inline-message" role="alert" data-customer-message>{{ message }}</p>
+            }
+
+            @if (customerResults().length > 0) {
+              <ul class="result-list" aria-label="Clientes encontrados">
+                @for (customer of customerResults(); track customer.customerId) {
+                  <li>
+                    <button
+                      type="button"
+                      class="result-button"
+                      [attr.data-customer-option]="customer.customerId"
+                      (click)="selectCustomer(customer)"
+                    >
+                      <span class="result-code">{{ customer.code }}</span>
+                      <span class="result-name">{{ customer.name }}</span>
+                      @if (customer.document) {
+                        <span class="result-meta">{{ customer.document }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <label for="sale-customer-document">CPF/CNPJ na venda (opcional)</label>
+            <input
+              id="sale-customer-document"
+              type="text"
+              inputmode="numeric"
+              [value]="customerDocument()"
+              maxlength="20"
+              (input)="updateCustomerDocument($event)"
+            />
+          </section>
+
+          <section class="panel" aria-label="Pagamentos">
+            <header class="panel-header">
+              <h2>Pagamentos</h2>
+            </header>
+
+            <dl class="totals">
+              <div>
+                <dt>Pago</dt>
+                <dd data-paid>{{ formatMoney(paid()) }}</dd>
+              </div>
+              <div>
+                <dt>Falta</dt>
+                <dd data-remaining>{{ formatMoney(remaining()) }}</dd>
+              </div>
+              <div>
+                <dt>Troco</dt>
+                <dd data-change>{{ formatMoney(change()) }}</dd>
+              </div>
+            </dl>
+
+            @if (payments().length > 0) {
+              <ul class="payment-summary" aria-label="Pagamentos informados">
+                @for (payment of payments(); track payment.key) {
+                  <li data-payment-summary>
+                    <span>
+                      {{ payment.currencyName }}
+                      @if (payment.voucherCode) {
+                        <small>Vale {{ payment.voucherCode }}</small>
+                      }
+                      @if (payment.installments > 0) {
+                        <small>{{ payment.installments }}x</small>
+                      }
+                    </span>
+                    <strong>{{ formatMoney(payment.amount) }}</strong>
+                    <button
+                      type="button"
+                      class="remove-button"
+                      data-action="remove-payment-summary"
+                      aria-label="Remover pagamento"
+                      (click)="removePayment(payment.key)"
+                    >
+                      ×
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <div class="side-actions">
+              <button
+                type="button"
+                class="secondary-button"
+                data-action="open-payment"
+                [disabled]="submitting()"
+                (click)="openPaymentDialog()"
+              >
+                Efetuar pagamento
+              </button>
+              <button
+                type="button"
+                class="primary-button"
+                data-action="finish-sale"
+                [disabled]="!canFinalize()"
+                (click)="finishSale()"
+              >
+                {{ submitting() ? 'Concluindo...' : 'Finalizar venda' }}
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    } @else if (cashOpen() && !canSale()) {
+      <p class="readonly-note" data-readonly-note>
+        Seu perfil não permite registrar vendas; apenas a consulta/cancelamento está disponível.
+      </p>
+    }
+
+    @if (completedSale(); as sale) {
+      <section class="completed-card" data-completed-sale role="status">
+        <div>
+          <h2>Venda nº {{ sale.number }} registrada</h2>
+          <p>
+            Total {{ formatMoney(sale.total) }} · Troco {{ formatMoney(sale.change) }}
+          </p>
+        </div>
+        <div class="completed-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            data-action="print-receipt"
+            [disabled]="lastSaleDetail() === null"
+            (click)="printLastReceipt()"
+          >
+            Imprimir cupom
+          </button>
+          <button
+            type="button"
+            class="primary-button"
+            data-action="new-sale-after-complete"
+            (click)="startNewSale()"
+          >
+            Nova venda
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="panel lookup-panel" aria-label="Consultar e cancelar venda">
+      <header class="panel-header">
+        <h2>Consultar / cancelar venda</h2>
+      </header>
+
+      <form class="lookup-form" novalidate (submit)="lookupSale($event)">
+        <label for="sale-lookup-id">ID da venda (IDVENDA)</label>
+        <div class="customer-input-row">
+          <input
+            id="sale-lookup-id"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="saleQuery()"
+            (input)="updateSaleQuery($event)"
+          />
+          <button
+            type="submit"
+            class="secondary-button"
+            data-action="lookup-sale"
+            [disabled]="saleLookupLoading()"
+          >
+            {{ saleLookupLoading() ? 'Consultando...' : 'Consultar' }}
+          </button>
+        </div>
+      </form>
+
+      @if (saleLookupError(); as message) {
+        <p class="inline-message" role="alert" data-lookup-error>{{ message }}</p>
+      }
+
+      @if (saleDetail(); as detail) {
+        <div class="sale-detail" data-sale-detail>
+          <header class="detail-header">
+            <div>
+              <strong>Venda nº {{ detail.number }}</strong>
+              <small>{{ formatDateTime(detail.soldAt) }} · Caixa nº {{ detail.cashNumber }}</small>
+            </div>
+            <span
+              class="badge"
+              [class.badge-open]="isSaleActive(detail)"
+              [class.badge-cancelled]="!isSaleActive(detail)"
+              data-sale-status
+            >
+              {{ isSaleActive(detail) ? 'Ativa' : 'Cancelada' }}
+            </span>
+          </header>
+
+          <dl class="detail-grid">
+            <div>
+              <dt>Cliente</dt>
+              <dd>{{ customerLabel(detail) }}</dd>
+            </div>
+            <div>
+              <dt>Total</dt>
+              <dd data-detail-total>{{ formatMoney(detail.total) }}</dd>
+            </div>
+            <div>
+              <dt>Acréscimo</dt>
+              <dd>{{ formatMoney(detail.increase) }}</dd>
+            </div>
+            <div>
+              <dt>Desconto</dt>
+              <dd>{{ formatMoney(detail.discount) }}</dd>
+            </div>
+          </dl>
+
+          <div class="table-wrap">
+            <table class="sale-table" aria-label="Itens da venda consultada">
+              <thead>
+                <tr>
+                  <th scope="col">Seq.</th>
+                  <th scope="col">Produto</th>
+                  <th scope="col" class="numeric">Qtd.</th>
+                  <th scope="col" class="numeric">Unit.</th>
+                  <th scope="col" class="numeric">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of detail.items; track item.itemId) {
+                  <tr>
+                    <td class="numeric">{{ item.sequence }}</td>
+                    <td>{{ item.productCode }} {{ item.productName }}</td>
+                    <td class="numeric">{{ formatQuantity(item.quantity) }}</td>
+                    <td class="numeric">{{ formatMoney(item.unitPrice) }}</td>
+                    <td class="numeric">{{ formatMoney(item.total) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="detail-payments" aria-label="Pagamentos da venda consultada">
+            @for (payment of detail.payments; track payment.paymentId) {
+              <li>
+                <span>{{ payment.currencyName }}</span>
+                <span>{{ formatMoney(payment.amount) }}</span>
+                <span>Troco {{ formatMoney(payment.change) }}</span>
+              </li>
+            }
+          </ul>
+
+          <div class="detail-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="print-detail"
+              (click)="printSaleDetail()"
+            >
+              Imprimir cupom
+            </button>
+            @if (canCancelSale()) {
+              <button
+                type="button"
+                class="danger-button"
+                data-action="open-cancel-sale"
+                [disabled]="!isSaleActive(detail)"
+                (click)="openCancelDialog()"
+              >
+                Cancelar venda
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  @if (paymentDialogOpen()) {
+    <app-payment-dialog
+      [currencies]="lookups()?.currencies ?? []"
+      [total]="total()"
+      [initial]="payments()"
+      (confirmed)="onPaymentsConfirmed($event)"
+      (cancelled)="onPaymentCancelled()"
+    ></app-payment-dialog>
+  }
+
+  @if (cancelDialogOpen() && saleDetail(); as detail) {
+    <app-cancel-sale-dialog
+      [saleNumber]="detail.number"
+      [submitting]="cancelSubmitting()"
+      [serverError]="cancelServerError()"
+      (confirmed)="confirmCancelSale($event)"
+      (cancelled)="closeCancelDialog()"
+    ></app-cancel-sale-dialog>
+  }
+</section>

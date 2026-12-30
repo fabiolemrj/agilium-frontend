@@ -1,0 +1,147 @@
+<div class="dialog-backdrop" role="presentation">
+  <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="payment-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">VENDA</p>
+        <h2 id="payment-dialog-title">Efetuar pagamento</h2>
+      </div>
+      <button type="button" class="icon-button" aria-label="Fechar" (click)="cancel()">×</button>
+    </header>
+
+    <div class="dialog-body">
+      <div class="payment-summary">
+        <div>
+          <span>Total da venda</span>
+          <strong data-payment-total>{{ formatMoney(total()) }}</strong>
+        </div>
+        <div>
+          <span>Total pago</span>
+          <strong data-payment-paid>{{ formatMoney(paid()) }}</strong>
+        </div>
+        <div>
+          <span>Falta</span>
+          <strong data-payment-remaining>{{ formatMoney(remaining()) }}</strong>
+        </div>
+        <div>
+          <span>Troco</span>
+          <strong data-payment-change>{{ formatMoney(change()) }}</strong>
+        </div>
+      </div>
+
+      @if (lines().length > 0) {
+        <ul class="payment-lines" aria-label="Formas de pagamento adicionadas">
+          @for (line of lines(); track line.key) {
+            <li data-payment-line>
+              <span class="payment-line-name">
+                {{ line.currencyName }}
+                @if (line.voucherCode) {
+                  <small>Vale {{ line.voucherCode }}</small>
+                }
+                @if (line.nsu) {
+                  <small>NSU {{ line.nsu }}</small>
+                }
+                @if (line.installments > 0) {
+                  <small>{{ line.installments }}x</small>
+                }
+              </span>
+              <span class="payment-line-amount">{{ formatMoney(line.amount) }}</span>
+              <button
+                type="button"
+                class="remove-button"
+                data-action="remove-payment"
+                aria-label="Remover pagamento"
+                (click)="removeLine(line.key)"
+              >
+                ×
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <form class="payment-form" novalidate (submit)="addPayment($event)">
+        <label for="payment-currency">Forma de pagamento</label>
+        <select id="payment-currency" [value]="currencyId()" (change)="updateCurrency($event)">
+          <option value="">Selecione</option>
+          @for (currency of currencies(); track currency.currencyId) {
+            <option [value]="currency.currencyId">{{ currency.name }}</option>
+          }
+        </select>
+
+        @if (usesVoucher()) {
+          <label for="payment-voucher">Código de barras ou número do vale</label>
+          <input
+            id="payment-voucher"
+            type="text"
+            [value]="voucherCode()"
+            [attr.maxlength]="maximumVoucherCodeLength"
+            autocomplete="off"
+            (input)="updateVoucherCode($event)"
+          />
+        }
+
+        <label for="payment-amount">
+          Valor {{ usesVoucher() ? '(opcional, usa o valor do vale)' : '' }}
+        </label>
+        <input
+          id="payment-amount"
+          type="text"
+          inputmode="decimal"
+          placeholder="0,00"
+          [value]="amount()"
+          (input)="updateAmount($event)"
+        />
+
+        @if (usesNsu()) {
+          <label for="payment-nsu">NSU (opcional)</label>
+          <input
+            id="payment-nsu"
+            type="text"
+            [value]="nsu()"
+            [attr.maxlength]="maximumNsuLength"
+            autocomplete="off"
+            (input)="updateNsu($event)"
+          />
+        }
+
+        @if (usesInstallments()) {
+          <label for="payment-installments">Parcelas</label>
+          <input
+            id="payment-installments"
+            type="number"
+            min="0"
+            max="99"
+            [value]="installments()"
+            (input)="updateInstallments($event)"
+          />
+        }
+
+        <button
+          type="submit"
+          class="secondary-button add-button"
+          data-action="add-payment"
+          [disabled]="lookingUp()"
+        >
+          {{ lookingUp() ? 'Consultando vale...' : 'Adicionar pagamento' }}
+        </button>
+      </form>
+
+      @if (error(); as message) {
+        <p class="dialog-error" role="alert" data-payment-error>{{ message }}</p>
+      }
+    </div>
+
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" (click)="cancel()">Cancelar</button>
+      <button
+        type="button"
+        class="primary-button"
+        data-action="confirm-payment"
+        [disabled]="!canConfirm()"
+        (click)="confirm()"
+      >
+        Confirmar pagamento
+      </button>
+    </footer>
+  </section>
+</div>
