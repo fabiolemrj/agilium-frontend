@@ -48,6 +48,15 @@ describe('App', () => {
     expect(link?.textContent).toContain('Controle de vales');
   });
 
+  it('exposes the settings screen in the sidebar navigation', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '.sidebar-nav a[href="/settings"]',
+    );
+    expect(link?.textContent).toContain('Configurações');
+  });
+
   it('should redirect unauthenticated users to login', async () => {
     const fixture = TestBed.createComponent(App);
     const httpTesting = TestBed.inject(HttpTestingController);

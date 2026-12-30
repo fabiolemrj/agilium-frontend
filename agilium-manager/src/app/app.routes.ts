@@ -190,6 +190,11 @@ export const routes: Routes = [
             (m) => m.CashDifferencePageComponent,
           ),
       },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./settings/settings-page.component').then((m) => m.SettingsPageComponent),
+      },
       { path: '**', component: NotFoundPageComponent },
     ],
   },

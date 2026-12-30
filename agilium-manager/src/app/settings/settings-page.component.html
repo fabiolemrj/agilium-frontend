@@ -1,0 +1,129 @@
+<section class="page settings-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">MANUTENÇÃO</p>
+      <h1>Configurações</h1>
+      <p class="page-description">
+        Configurações do sistema da empresa, exibidas apenas para consulta.
+      </p>
+    </div>
+    <div class="heading-actions">
+      <span class="readonly-badge" data-readonly-badge>Somente leitura</span>
+      <button
+        type="button"
+        class="primary-action"
+        data-action="refresh"
+        [disabled]="state() === 'loading'"
+        (click)="reload()"
+      >
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  @if (state() === 'loading') {
+    <p class="state-message" data-state="loading" role="status">Carregando configurações...</p>
+  } @else if (state() === 'forbidden') {
+    <p class="state-message state-error" data-state="forbidden" role="alert">
+      Sem permissão para consultar as configurações. Verifique as permissões do seu perfil.
+    </p>
+  } @else if (state() === 'error') {
+    <div class="state-message state-error" data-state="error" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="secondary-button" (click)="reload()">Tentar novamente</button>
+    </div>
+  } @else if (settings(); as data) {
+    <section class="settings-summary" aria-label="Resumo das configurações" data-settings-summary>
+      <div>
+        <span>Configurações preenchidas</span>
+        <strong data-filled-count>{{ definedItems() }} de {{ totalItems() }}</strong>
+      </div>
+      <div>
+        <span>Não configuradas</span>
+        <strong data-missing-count>{{ missingItems() }}</strong>
+      </div>
+      <div>
+        <span>Áreas</span>
+        <strong data-group-count>{{ data.groups.length }}</strong>
+      </div>
+    </section>
+
+    <p class="readonly-note" data-readonly-note>
+      Esta tela é somente para leitura: a alteração das configurações não está disponível no
+      Manager. E-mail e certificado digital são informados apenas como configurado ou não
+      configurado.
+    </p>
+
+    <div class="settings-tabs" role="tablist" aria-label="Áreas de configuração">
+      @for (group of data.groups; track group.id) {
+        <button
+          type="button"
+          class="settings-tab"
+          role="tab"
+          [class.settings-tab-active]="isActiveGroup(group.id)"
+          [attr.data-settings-tab]="group.id"
+          [attr.aria-selected]="isActiveGroup(group.id)"
+          [attr.aria-controls]="'settings-panel-' + group.id"
+          [attr.tabindex]="isActiveGroup(group.id) ? 0 : -1"
+          (click)="selectGroup(group.id)"
+        >
+          {{ group.title }}
+          <small>{{ group.items.length }}</small>
+        </button>
+      }
+    </div>
+
+    <div class="settings-groups">
+      @for (group of data.groups; track group.id) {
+        <section
+          class="settings-group"
+          role="tabpanel"
+          [id]="'settings-panel-' + group.id"
+          [attr.aria-label]="group.title"
+          [attr.data-settings-group]="group.id"
+          [hidden]="!isActiveGroup(group.id)"
+        >
+          <header class="group-header">
+            <div>
+              <h2>{{ group.title }}</h2>
+              <p class="group-description">{{ group.description }}</p>
+            </div>
+            <span class="group-count">
+              {{ group.items.length }} {{ group.items.length === 1 ? 'item' : 'itens' }}
+            </span>
+          </header>
+
+          <ul class="setting-list">
+            @for (item of group.items; track item.key) {
+              <li class="setting-item" [attr.data-setting-key]="item.key">
+                <div class="setting-copy">
+                  <div class="setting-label-row">
+                    <strong>{{ item.label }}</strong>
+                    <span class="setting-kind">{{ kindLabel(item) }}</span>
+                  </div>
+                  @if (item.description) {
+                    <p class="setting-description">{{ item.description }}</p>
+                  }
+                  <code class="setting-key">{{ item.key }}</code>
+                </div>
+                <div class="setting-value">
+                  <span
+                    class="value"
+                    [class.value-empty]="!item.isSet"
+                    data-setting-value
+                  >
+                    {{ item.displayValue }}
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</section>

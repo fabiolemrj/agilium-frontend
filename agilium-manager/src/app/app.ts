@@ -73,6 +73,10 @@ export class App {
         { label: 'Relatórios', route: '/reports', icon: '▤' },
       ],
     },
+    {
+      label: 'Manutenção',
+      items: [{ label: 'Configurações', route: '/settings', icon: '⚙' }],
+    },
   ];
 
   protected toggleMobileNav(): void {
