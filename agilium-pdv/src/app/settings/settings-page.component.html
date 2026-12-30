@@ -51,19 +51,45 @@
         <strong data-filled-count>{{ definedItems() }} de {{ totalItems() }}</strong>
       </div>
       <div>
-        <span>Valores protegidos</span>
-        <strong data-secret-count>{{ protectedItems() }}</strong>
+        <span>Não configuradas</span>
+        <strong data-missing-count>{{ missingItems() }}</strong>
       </div>
     </section>
 
     <p class="readonly-note" data-readonly-note>
       Esta tela é somente para leitura: a alteração das configurações não está disponível no PDV.
-      Senhas e o conteúdo do certificado digital nunca são exibidos.
+      E-mail e certificado digital são informados apenas como configurado ou não configurado.
     </p>
+
+    <div class="settings-tabs" role="tablist" aria-label="Áreas de configuração">
+      @for (group of data.groups; track group.id) {
+        <button
+          type="button"
+          class="settings-tab"
+          role="tab"
+          [class.settings-tab-active]="isActiveGroup(group.id)"
+          [attr.data-settings-tab]="group.id"
+          [attr.aria-selected]="isActiveGroup(group.id)"
+          [attr.aria-controls]="'settings-panel-' + group.id"
+          [attr.tabindex]="isActiveGroup(group.id) ? 0 : -1"
+          (click)="selectGroup(group.id)"
+        >
+          {{ group.title }}
+          <small>{{ group.items.length }}</small>
+        </button>
+      }
+    </div>
 
     <div class="settings-groups">
       @for (group of data.groups; track group.id) {
-        <section class="panel settings-group" [attr.data-settings-group]="group.id">
+        <section
+          class="panel settings-group"
+          role="tabpanel"
+          [id]="'settings-panel-' + group.id"
+          [attr.aria-label]="group.title"
+          [attr.data-settings-group]="group.id"
+          [hidden]="!isActiveGroup(group.id)"
+        >
           <header class="panel-header">
             <div>
               <h2>{{ group.title }}</h2>

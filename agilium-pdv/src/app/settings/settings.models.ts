@@ -6,6 +6,7 @@ export const SETTING_KIND_MONEY = 'money';
 export const SETTING_KIND_FLAG = 'flag';
 export const SETTING_KIND_OPTION = 'option';
 export const SETTING_KIND_SECRET = 'secret';
+export const SETTING_KIND_STATUS = 'status';
 
 export interface PdvSettingItem {
   key: string;
@@ -34,6 +35,8 @@ export function settingKindLabel(item: PdvSettingItem): string {
   switch (item.kind) {
     case SETTING_KIND_SECRET:
       return 'Protegido';
+    case SETTING_KIND_STATUS:
+      return 'Status';
     case SETTING_KIND_FLAG:
       return 'Sim/Não';
     case SETTING_KIND_OPTION:

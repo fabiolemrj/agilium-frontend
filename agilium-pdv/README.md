@@ -114,17 +114,23 @@ Fora do projeto Delphi:
   - consome `GET /api/v1/pdv/configuracoes?machine=...` (o nome da máquina vem
     do `localStorage`, `agilium.pdv.machineName`);
   - resumo com empresa, máquina, quantidade de configurações preenchidas e de
-    valores protegidos, além do aviso de somente leitura;
-  - grupos retornados pela API (`pdv`, `pre-venda`, `caixa`, `fiscal`,
+    não configuradas, além do aviso de somente leitura;
+  - **áreas em abas** (`role="tablist"`, `[data-settings-tab]`): uma aba por
+    grupo retornado pela API (`pdv`, `pre-venda`, `caixa`, `fiscal`,
     `entrega`, `email`, `certificado` e `machine` quando a máquina tem PDV
-    associado), cada item com rótulo amigável, tipo (`Texto`, `Número`, `Valor`,
-    `Sim/Não`, `Opção`, `Protegido`), descrição, chave (`CHAVE`) e valor já
-    formatado (`Sim`/`Não`, `Saldo anterior`/`Saldo zerado`,
+    associado), com a contagem de itens; a aba ativa exibe o respectivo painel
+    (`role="tabpanel"`, `[data-settings-group]`) e as demais ficam ocultas
+    (`hidden`); a seleção é preservada ao clicar em `Atualizar`, voltando à
+    primeira aba quando o grupo selecionado deixa de existir;
+  - cada item com rótulo amigável, tipo (`Texto`, `Número`, `Valor`,
+    `Sim/Não`, `Opção`, `Status`, `Protegido`), descrição, chave (`CHAVE`) e
+    valor já formatado (`Sim`/`Não`, `Saldo anterior`/`Saldo zerado`,
     `Produção`/`Homologação`, `Ativo`/`Inativo`, `Valor fixo`/`Por km de
     distância`);
-  - valores sensíveis (`MAIL_SENHA`, `CERTIFICADO_SENHA`,
-    `MONITOR_SENHA_CERTIFICADO`, `DSSENHA_CERT`) nunca são enviados pela API:
-    aparecem como `••••••` quando preenchidos, com selo `Protegido`;
+  - **e-mail e certificado digital sem dados**: a API envia apenas um item de
+    status por área (`MAIL_STATUS` e `CERTIFICADO_STATUS`, e `DSCAMINHO_CERT`
+    no grupo `machine`), exibidos como `Configurado` ou `Não configurado`
+    (este último com o estilo tracejado de não preenchido);
   - configurações não preenchidas aparecem tracejadas com `—`; nenhum campo ou
     botão de gravação é exibido (tela sem formulário de edição);
   - estados de carregando, sem permissão (`403`), erro com `Tentar novamente` e

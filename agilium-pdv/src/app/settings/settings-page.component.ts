@@ -27,6 +27,7 @@ export class SettingsPageComponent implements OnInit {
   protected readonly settings = signal<PdvSettings | null>(null);
   protected readonly machineName = signal(readStoredMachineName());
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly activeGroupId = signal<string | null>(null);
 
   protected readonly canViewSettings = computed(() => this.hasPermission(SETTINGS_TAG));
   protected readonly totalItems = computed(
@@ -40,13 +41,7 @@ export class SettingsPageComponent implements OnInit {
         0,
       ) ?? 0,
   );
-  protected readonly protectedItems = computed(
-    () =>
-      this.settings()?.groups.reduce(
-        (total, group) => total + group.items.filter((item) => item.isSecret && item.isSet).length,
-        0,
-      ) ?? 0,
-  );
+  protected readonly missingItems = computed(() => this.totalItems() - this.definedItems());
 
   ngOnInit(): void {
     if (!this.canViewSettings()) {
@@ -62,6 +57,14 @@ export class SettingsPageComponent implements OnInit {
     this.load();
   }
 
+  protected selectGroup(groupId: string): void {
+    this.activeGroupId.set(groupId);
+  }
+
+  protected isActiveGroup(groupId: string): boolean {
+    return this.activeGroupId() === groupId;
+  }
+
   protected kindLabel(item: PdvSettingItem): string {
     return settingKindLabel(item);
   }
@@ -71,6 +74,10 @@ export class SettingsPageComponent implements OnInit {
     this.service.getSettings(this.machineName()).subscribe({
       next: (settings) => {
         this.settings.set(settings);
+        const groups = settings.groups;
+        if (groups.length > 0 && !groups.some((group) => group.id === this.activeGroupId())) {
+          this.activeGroupId.set(groups[0].id);
+        }
         this.state.set('ready');
       },
       error: (error: unknown) => {

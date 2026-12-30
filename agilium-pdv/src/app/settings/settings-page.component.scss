@@ -137,9 +137,71 @@ h1 {
   line-height: 1.5;
 }
 
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #e2e9eb;
+}
+
+.settings-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: #55666e;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition:
+    background 130ms ease,
+    color 130ms ease;
+}
+
+.settings-tab:hover {
+  background: #eef4f4;
+  color: #17212b;
+}
+
+.settings-tab:focus-visible {
+  outline: 2px solid rgba(22, 128, 117, 0.35);
+  outline-offset: -2px;
+}
+
+.settings-tab small {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef2f4;
+  color: #7d8b92;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.settings-tab-active {
+  border-color: #dce5e7;
+  background: #fff;
+  color: #14524a;
+  font-weight: 700;
+  margin-bottom: -1px;
+  box-shadow: 0 -2px 0 #16796f inset;
+}
+
+.settings-tab-active small {
+  background: #e9f7f3;
+  color: #14524a;
+}
+
 .settings-groups {
   display: grid;
   gap: 16px;
+}
+
+.settings-group[hidden] {
+  display: none;
 }
 
 .panel {

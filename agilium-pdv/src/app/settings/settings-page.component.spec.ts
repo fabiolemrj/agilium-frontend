@@ -55,18 +55,35 @@ describe('SettingsPageComponent', () => {
         ],
       },
       {
-        id: 'certificado',
-        title: 'Certificado digital',
-        description: 'Certificado usado na emissão fiscal.',
+        id: 'email',
+        title: 'E-mail',
+        description: 'Envio de e-mails da empresa.',
         items: [
           {
-            key: 'CERTIFICADO_SENHA',
-            label: 'Senha do certificado (empresa)',
-            description: 'Senha do certificado digital (não exibida).',
-            kind: 'secret',
+            key: 'MAIL_STATUS',
+            label: 'Envio de e-mails',
+            description: 'Indica apenas se o envio de e-mails está configurado; os dados do servidor não são exibidos.',
+            kind: 'status',
             value: null,
-            displayValue: '••••••',
-            isSecret: true,
+            displayValue: 'Não configurado',
+            isSecret: false,
+            isSet: false,
+          },
+        ],
+      },
+      {
+        id: 'certificado',
+        title: 'Certificado digital',
+        description: 'Uso do certificado digital na emissão fiscal.',
+        items: [
+          {
+            key: 'CERTIFICADO_STATUS',
+            label: 'Certificado digital',
+            description: 'Indica apenas se o certificado digital está configurado; os dados do certificado não são exibidos.',
+            kind: 'status',
+            value: null,
+            displayValue: 'Configurado',
+            isSecret: false,
             isSet: true,
           },
         ],
@@ -130,7 +147,7 @@ describe('SettingsPageComponent', () => {
     httpTesting.expectNone('/api/v1/pdv/configuracoes');
   });
 
-  it('renders the groups, values, missing values and protected values', () => {
+  it('renders the groups, values, missing values and status values', () => {
     authenticatedWith(['TAG:1015']);
     createPage();
     expect(element().querySelector('[data-state="loading"]')).not.toBeNull();
@@ -142,13 +159,16 @@ describe('SettingsPageComponent', () => {
     expect(element().querySelector('[data-readonly-note]')?.textContent).toContain(
       'a alteração das configurações não está disponível',
     );
+    expect(element().querySelector('[data-readonly-note]')?.textContent).toContain(
+      'configurado ou não configurado',
+    );
     expect(element().querySelector('[data-company-id]')?.textContent).toContain('170125212778496001');
     expect(element().querySelector('[data-machine-name]')?.textContent).toContain('Não informada');
-    expect(element().querySelector('[data-filled-count]')?.textContent).toContain('3 de 4');
-    expect(element().querySelector('[data-secret-count]')?.textContent?.trim()).toBe('1');
+    expect(element().querySelector('[data-filled-count]')?.textContent).toContain('3 de 5');
+    expect(element().querySelector('[data-missing-count]')?.textContent?.trim()).toBe('2');
 
     const groups = element().querySelectorAll('[data-settings-group]');
-    expect(groups.length).toBe(2);
+    expect(groups.length).toBe(3);
     expect(groups[0].getAttribute('data-settings-group')).toBe('pdv');
     expect(groups[0].querySelector('h2')?.textContent).toContain('PDV');
 
@@ -166,11 +186,74 @@ describe('SettingsPageComponent', () => {
     expect(missingValue.textContent?.trim()).toBe('—');
     expect(missingValue.classList).toContain('value-empty');
 
-    const secretItem = element().querySelector('[data-setting-key="CERTIFICADO_SENHA"]')!;
-    const secretValue = secretItem.querySelector('[data-setting-value]')!;
-    expect(secretValue.textContent?.trim()).toBe('••••••');
-    expect(secretValue.classList).toContain('secret-value');
-    expect(secretItem.textContent).toContain('Protegido');
+    const emailItem = element().querySelector('[data-setting-key="MAIL_STATUS"]')!;
+    const emailValue = emailItem.querySelector('[data-setting-value]')!;
+    expect(emailValue.textContent?.trim()).toBe('Não configurado');
+    expect(emailValue.classList).toContain('value-empty');
+    expect(emailItem.textContent).toContain('Status');
+
+    const certificateItem = element().querySelector('[data-setting-key="CERTIFICADO_STATUS"]')!;
+    const certificateValue = certificateItem.querySelector('[data-setting-value]')!;
+    expect(certificateValue.textContent?.trim()).toBe('Configurado');
+    expect(certificateValue.classList).not.toContain('value-empty');
+    expect(certificateItem.textContent).toContain('Status');
+  });
+
+  it('shows one tab per configuration area and switches the visible panel', () => {
+    authenticatedWith(['TAG:1015']);
+    createPage();
+    flushSettings();
+
+    const tabs = element().querySelectorAll<HTMLButtonElement>('[data-settings-tab]');
+    expect(tabs.length).toBe(3);
+    expect(Array.from(tabs).map((tab) => tab.getAttribute('data-settings-tab'))).toEqual([
+      'pdv',
+      'email',
+      'certificado',
+    ]);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1].getAttribute('aria-selected')).toBe('false');
+
+    const pdvPanel = element().querySelector<HTMLElement>('[data-settings-group="pdv"]')!;
+    const emailPanel = element().querySelector<HTMLElement>('[data-settings-group="email"]')!;
+    const certificatePanel = element().querySelector<HTMLElement>(
+      '[data-settings-group="certificado"]',
+    )!;
+    expect(pdvPanel.hidden).toBe(false);
+    expect(emailPanel.hidden).toBe(true);
+    expect(certificatePanel.hidden).toBe(true);
+    expect(tabs[0].getAttribute('aria-controls')).toBe(pdvPanel.id);
+
+    tabs[2].click();
+    fixture.detectChanges();
+    expect(tabs[0].getAttribute('aria-selected')).toBe('false');
+    expect(tabs[2].getAttribute('aria-selected')).toBe('true');
+    expect(pdvPanel.hidden).toBe(true);
+    expect(certificatePanel.hidden).toBe(false);
+
+    tabs[1].click();
+    fixture.detectChanges();
+    expect(emailPanel.hidden).toBe(false);
+    expect(certificatePanel.hidden).toBe(true);
+  });
+
+  it('keeps the selected tab when reloading the settings', () => {
+    authenticatedWith(['TAG:1015']);
+    createPage();
+    flushSettings();
+
+    element().querySelector<HTMLButtonElement>('[data-settings-tab="certificado"]')!.click();
+    fixture.detectChanges();
+
+    element().querySelector<HTMLButtonElement>('[data-action="refresh"]')!.click();
+    fixture.detectChanges();
+    flushSettings();
+
+    const tab = element().querySelector<HTMLButtonElement>('[data-settings-tab="certificado"]')!;
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    expect(element().querySelector<HTMLElement>('[data-settings-group="certificado"]')!.hidden).toBe(
+      false,
+    );
   });
 
   it('sends the machine name stored by the open cash', () => {
@@ -205,7 +288,7 @@ describe('SettingsPageComponent', () => {
     element().querySelector<HTMLButtonElement>('[data-state="error"] button')!.click();
     fixture.detectChanges();
     flushSettings();
-    expect(element().querySelectorAll('[data-settings-group]').length).toBe(2);
+    expect(element().querySelectorAll('[data-settings-group]').length).toBe(3);
 
     element().querySelector<HTMLButtonElement>('[data-action="refresh"]')!.click();
     fixture.detectChanges();
