@@ -39,6 +39,7 @@ import {
 import { SaleService } from './sale.service';
 
 type PageState = 'loading' | 'ready' | 'forbidden' | 'error';
+type SaleMode = 'idle' | 'new' | 'completed';
 
 @Component({
   selector: 'app-sale-page',
@@ -86,6 +87,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
   protected readonly receiptError = signal<string | null>(null);
   protected readonly completedSale = signal<CompleteSaleResponse | null>(null);
   protected readonly lastSaleDetail = signal<SaleDetail | null>(null);
+  protected readonly newSaleActive = signal(false);
 
   protected readonly saleQuery = signal('');
   protected readonly saleDetail = signal<SaleDetail | null>(null);
@@ -138,6 +140,17 @@ export class SalePageComponent implements OnInit, OnDestroy {
   protected readonly itemCount = computed(() =>
     this.cart().reduce((sum, line) => sum + line.quantity, 0),
   );
+
+  protected readonly saleInProgress = computed(
+    () => this.newSaleActive() || this.cart().length > 0 || this.payments().length > 0,
+  );
+  protected readonly saleMode = computed<SaleMode>(() => {
+    if (this.completedSale() !== null) {
+      return 'completed';
+    }
+
+    return this.saleInProgress() ? 'new' : 'idle';
+  });
 
   protected readonly maximumQueryLength = MAXIMUM_SEARCH_QUERY_LENGTH;
 
@@ -230,7 +243,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.cart().length === 0 && this.payments().length === 0 && this.completedSale() === null) {
+    if (!this.saleInProgress()) {
       this.errorMessage.set('Nenhuma venda em andamento para cancelar.');
       return;
     }
@@ -249,7 +262,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
   }
 
   protected goBack(): void {
-    if (this.cart().length > 0 || this.payments().length > 0) {
+    if (this.saleInProgress()) {
       this.errorMessage.set(
         'Existe uma venda em andamento. Antes de fechar a tela, cancele ou conclua a venda atual.',
       );
@@ -428,6 +441,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
   }
 
   protected selectCustomer(customer: SaleCustomer): void {
+    this.newSaleActive.set(true);
     this.selectedCustomer.set(customer);
     this.customerDocument.set(customer.document ?? '');
     this.customerResults.set([]);
@@ -550,15 +564,25 @@ export class SalePageComponent implements OnInit, OnDestroy {
   }
 
   protected startNewSale(): void {
+    if (this.submitting()) {
+      return;
+    }
+
+    if (this.saleInProgress()) {
+      this.errorMessage.set(
+        'Já existe uma venda em andamento. Conclua ou cancele a venda atual (F11) antes de iniciar uma nova.',
+      );
+      return;
+    }
+
+    this.resetSale();
     this.completedSale.set(null);
     this.lastSaleDetail.set(null);
     this.successMessage.set(null);
     this.errorMessage.set(null);
     this.receiptError.set(null);
-    this.searchResults.set([]);
-    this.searchMessage.set(null);
-    this.customerResults.set([]);
-    this.customerMessage.set(null);
+    this.newSaleActive.set(true);
+    this.focusElement('#sale-product-query');
   }
 
   protected updateSaleQuery(event: Event): void {
@@ -733,6 +757,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
   private addProduct(product: SaleProduct, quantity: number): void {
     this.searchMessage.set(null);
     this.errorMessage.set(null);
+    this.newSaleActive.set(true);
 
     const lookups = this.lookups();
     if (lookups !== null && !lookups.negativeStockAllowed && product.components.length === 0) {
@@ -779,6 +804,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
   }
 
   private resetSale(): void {
+    this.newSaleActive.set(false);
     this.cart.set([]);
     this.increaseText.set('');
     this.discountText.set('');
@@ -791,6 +817,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
     this.query.set('');
     this.quantity.set('1');
     this.searchResults.set([]);
+    this.searchMessage.set(null);
   }
 
   private loadSaleDetail(saleId: string, silent: boolean): void {

@@ -69,6 +69,63 @@
     </div>
   } @else {
     @if (cashOpen()) {
+      <section
+        class="sale-mode-banner"
+        [attr.data-sale-mode]="saleMode()"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="mode-indicator" aria-hidden="true"></span>
+        @switch (saleMode()) {
+          @case ('new') {
+            <div class="mode-text" data-sale-mode-text>
+              <strong>Nova venda em andamento</strong>
+              @if (itemCount() > 0) {
+                <span>
+                  {{ itemCount() }} {{ itemCount() === 1 ? 'item' : 'itens' }} · Total
+                  {{ formatMoney(total()) }}
+                </span>
+              } @else {
+                <span>Nenhum item lançado. Informe o código do primeiro produto (F5).</span>
+              }
+            </div>
+            @if (canCancelSale()) {
+              <div class="mode-actions">
+                <button
+                  type="button"
+                  class="danger-button"
+                  data-action="cancel-sale-banner"
+                  title="F11"
+                  (click)="cancelCurrentSale()"
+                >
+                  Cancelar venda
+                </button>
+              </div>
+            }
+          }
+          @case ('completed') {
+            <div class="mode-text" data-sale-mode-text>
+              <strong>Venda nº {{ completedSale()?.number }} registrada</strong>
+              <span>
+                Pressione F2 (Nova venda) ou lance um produto para iniciar outra venda.
+              </span>
+            </div>
+          }
+          @default {
+            <div class="mode-text" data-sale-mode-text>
+              <strong>Caixa livre — próximo cliente</strong>
+              @if (canSale()) {
+                <span>
+                  Pressione F2 (Nova venda) ou lance um produto para iniciar uma nova venda.
+                </span>
+              } @else {
+                <span>Modo consulta: seu perfil não permite registrar vendas.</span>
+              }
+            </div>
+          }
+        }
+      </section>
+
       <section class="context-bar" data-cash-context>
         <span class="badge badge-open">Caixa aberto</span>
         <span>Caixa nº {{ cashNumber() ?? '—' }}</span>

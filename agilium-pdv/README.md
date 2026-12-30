@@ -22,6 +22,19 @@ Fora do projeto Delphi:
   - atalho `Venda (F10)` → `/sale` quando o caixa está aberto e o perfil tem
     `TAG:2143` (ou `Consultar venda` com `TAG:2144`).
 - tela `/sale` (venda):
+  - **indicador de modo** no topo (`[data-sale-mode]`), para o operador saber em
+    qual estado a tela está:
+    - `idle` — `Caixa livre — próximo cliente`, orientando a pressionar `F2`
+      (Nova venda) ou lançar um produto (com perfil somente consulta exibe
+      `Modo consulta`);
+    - `new` — `Nova venda em andamento`, com a quantidade de itens e o total (ou
+      `Nenhum item lançado`) e o botão `Cancelar venda (F11)` quando o perfil tem
+      `TAG:2144`; entra em modo nova venda pelo `F2`/botão `Nova venda`, ao
+      lançar o primeiro produto ou ao selecionar um cliente;
+    - `completed` — `Venda nº N registrada`, orientando a usar `F2` para iniciar
+      outra venda;
+    - `F2`/`Nova venda` com venda em andamento não descarta o carrinho: exibe
+      `Já existe uma venda em andamento` (mesma regra do legado `NovaVenda`);
   - lançamento de produtos por código, código de barras ou descrição
     (`GET /api/v1/pdv/venda/produtos`) com quantidade; item único entra direto,
     vários resultados aparecem para seleção; combos exibem os componentes;

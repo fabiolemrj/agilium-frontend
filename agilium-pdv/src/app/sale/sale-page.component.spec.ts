@@ -751,4 +751,106 @@ describe('SalePageComponent', () => {
       navigate.mockRestore();
     }
   });
+
+  it('shows the free cash mode before any sale starts', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    const banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.getAttribute('data-sale-mode')).toBe('idle');
+    expect(banner.textContent).toContain('Caixa livre');
+    expect(banner.textContent).toContain('Pressione F2 (Nova venda)');
+  });
+
+  it('enters new sale mode with F2 and blocks a second new sale while one is in progress', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2' }));
+    fixture.detectChanges();
+    let banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.getAttribute('data-sale-mode')).toBe('new');
+    expect(banner.textContent).toContain('Nova venda em andamento');
+    expect(banner.textContent).toContain('Nenhum item lançado');
+
+    searchProduct('000002', '2');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+    banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.textContent).toContain('2 itens');
+    expect(banner.textContent).toContain('10,00');
+
+    element().querySelector<HTMLButtonElement>('[data-action="start-new-sale"]')!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('[data-error-message]')?.textContent).toContain(
+      'Já existe uma venda em andamento',
+    );
+    expect(element().querySelector('[data-cart-line="402"]')).not.toBeNull();
+    expect(element().querySelector('[data-sale-mode]')!.getAttribute('data-sale-mode')).toBe('new');
+  });
+
+  it('cancels the new sale from the mode banner and returns to free cash', () => {
+    authenticatedWith(['TAG:2143', 'TAG:2144']);
+    createPage();
+    flushReady();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2' }));
+    fixture.detectChanges();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      element().querySelector<HTMLButtonElement>('[data-action="cancel-sale-banner"]')!.click();
+      fixture.detectChanges();
+      expect(confirm).toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
+
+    const banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.getAttribute('data-sale-mode')).toBe('idle');
+    expect(element().querySelector('[data-action="cancel-sale-banner"]')).toBeNull();
+  });
+
+  it('switches from the completed sale to a new sale with the Nova venda button', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    searchProduct('000002', '2');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+    addCashPayment('10,00');
+
+    element().querySelector<HTMLButtonElement>('[data-action="finish-sale"]')!.click();
+    fixture.detectChanges();
+    httpTesting
+      .expectOne('/api/v1/pdv/venda')
+      .flush({ saleId: '500', number: 12, total: 10, change: 0 });
+    fixture.detectChanges();
+
+    let banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.getAttribute('data-sale-mode')).toBe('completed');
+    expect(banner.textContent).toContain('Venda nº 12 registrada');
+
+    httpTesting.expectOne('/api/v1/pdv/venda/500').flush(detail);
+    fixture.detectChanges();
+
+    element().querySelector<HTMLButtonElement>('[data-action="new-sale-after-complete"]')!.click();
+    fixture.detectChanges();
+    banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.getAttribute('data-sale-mode')).toBe('new');
+    expect(banner.textContent).toContain('Nova venda em andamento');
+  });
+
+  it('shows the read-only mode text without sale permission', () => {
+    authenticatedWith(['TAG:2144']);
+    createPage();
+    flushReady();
+
+    const banner = element().querySelector('[data-sale-mode]')!;
+    expect(banner.getAttribute('data-sale-mode')).toBe('idle');
+    expect(banner.textContent).toContain('Modo consulta');
+    expect(element().querySelector('[data-action="cancel-sale-banner"]')).toBeNull();
+  });
 });

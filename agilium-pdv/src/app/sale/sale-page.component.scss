@@ -82,6 +82,70 @@ h1 {
   margin-left: 4px;
 }
 
+.sale-mode-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #e2e9eb;
+  border-radius: 12px;
+  background: #f6f9fa;
+  color: #35474f;
+}
+
+.sale-mode-banner[data-sale-mode='new'] {
+  border-color: #9fd6cb;
+  background: #e9f7f3;
+  color: #14524a;
+}
+
+.sale-mode-banner[data-sale-mode='completed'] {
+  border-color: #cde6df;
+  background: #f1faf7;
+  color: #1c6558;
+}
+
+.mode-indicator {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b6c3c8;
+}
+
+.sale-mode-banner[data-sale-mode='new'] .mode-indicator {
+  background: #168075;
+  box-shadow: 0 0 0 4px rgba(22, 128, 117, 0.18);
+}
+
+.sale-mode-banner[data-sale-mode='completed'] .mode-indicator {
+  background: #1c6558;
+}
+
+.mode-text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 260px;
+}
+
+.mode-text strong {
+  font-family: Manrope, 'DM Sans', 'Segoe UI', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mode-text span {
+  font-size: 0.74rem;
+  opacity: 0.85;
+}
+
+.mode-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .heading-actions {
   display: flex;
   gap: 10px;
