@@ -1,0 +1,225 @@
+<section class="page vouchers-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OPERAÇÕES</p>
+      <h1>Controle de vales</h1>
+      <p class="page-description">
+        Consulta e manutenção dos vales (troca, presente e promocional) emitidos pela empresa.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="new-voucher"
+          (click)="openCreate()"
+        >
+          Novo vale
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">
+      {{ actionError() }}
+    </p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="voucher-search">Buscar por código, código de barras ou cliente</label>
+      <div class="search-controls">
+        <input
+          id="voucher-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="voucher-status-filter">Situação</label>
+      <select
+        id="voucher-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Ativo</option>
+        <option value="2">Utilizado</option>
+        <option value="0">Cancelado</option>
+      </select>
+    </div>
+
+    <div class="filter-field date-field">
+      <label for="voucher-date-from">Data inicial</label>
+      <input
+        id="voucher-date-from"
+        type="date"
+        [value]="dateFrom()"
+        (input)="updateDateFrom($event)"
+      />
+    </div>
+
+    <div class="filter-field date-field">
+      <label for="voucher-date-to">Data final</label>
+      <input id="voucher-date-to" type="date" [value]="dateTo()" (input)="updateDateTo($event)" />
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando vales...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar vales.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os vales. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum vale encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Código do Vale</th>
+              <th scope="col">Data e Hora</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Tipo de Vale</th>
+              <th scope="col" class="numeric">Valor do Vale</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Código de Barras</th>
+              @if (canManage()) {
+                <th scope="col">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (voucher of vouchers(); track voucher.voucherId) {
+              <tr [attr.data-voucher-row]="voucher.voucherId">
+                <td class="code">{{ voucher.code }}</td>
+                <td class="numeric">{{ formatDateTime(voucher.occurredAt) }}</td>
+                <td>{{ voucher.clientName ?? '—' }}</td>
+                <td>{{ typeLabel(voucher.type) }}</td>
+                <td class="numeric">{{ formatCurrency(voucher.value) }}</td>
+                <td>
+                  <span
+                    class="voucher-status"
+                    [class.voucher-status-active]="voucher.status === activeStatus"
+                    [class.voucher-status-used]="voucher.status === usedStatus"
+                    [class.voucher-status-cancelled]="voucher.status === cancelledStatus"
+                    [attr.data-voucher-status]="voucher.status"
+                  >
+                    {{ statusLabel(voucher.status) }}
+                  </span>
+                </td>
+                <td class="barcode">{{ voucher.barcode ?? '—' }}</td>
+                @if (canManage()) {
+                  <td>
+                    <div class="row-actions">
+                      @if (canEdit(voucher)) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-edit-voucher]="voucher.voucherId"
+                          (click)="openEdit(voucher)"
+                        >
+                          Editar
+                        </button>
+                      }
+                      @if (canCancelRow(voucher)) {
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          [disabled]="cancellingId() === voucher.voucherId"
+                          [attr.data-cancel-voucher]="voucher.voucherId"
+                          (click)="cancelVoucher(voucher)"
+                        >
+                          Cancelar
+                        </button>
+                      }
+                      @if (canPrintRow(voucher)) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-print-voucher]="voucher.voucherId"
+                          (click)="openCoupon(voucher)"
+                        >
+                          Imprimir cupom
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de vales">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'vale' : 'vales' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-voucher-form-dialog
+      [voucherId]="target.voucherId"
+      (saved)="onVoucherSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  @if (couponTarget(); as target) {
+    <app-voucher-coupon-dialog
+      [voucherId]="target.voucherId"
+      [voucherLabel]="target.label"
+      (closed)="closeCoupon()"
+    />
+  }
+</section>

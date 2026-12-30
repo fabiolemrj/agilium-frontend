@@ -1,0 +1,452 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog employee-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="employee-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do funcionário" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="employee-form-title">
+          {{ isEdit() ? 'Editar funcionário' : 'Novo funcionário' }}
+        </h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando funcionário...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-tabs" role="tablist" aria-label="Seções do funcionário">
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="general"
+            [class.active]="activeTab() === 'general'"
+            [attr.aria-selected]="activeTab() === 'general'"
+            (click)="selectTab('general')"
+          >
+            Identificação
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="access"
+            [class.active]="activeTab() === 'access'"
+            [attr.aria-selected]="activeTab() === 'access'"
+            (click)="selectTab('access')"
+          >
+            Acesso ao sistema
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="address"
+            [class.active]="activeTab() === 'address'"
+            [attr.aria-selected]="activeTab() === 'address'"
+            (click)="selectTab('address')"
+          >
+            Endereço
+          </button>
+        </div>
+
+        @if (activeTab() === 'general') {
+          <div role="tabpanel" data-panel="general" aria-label="Identificação">
+            <p class="form-section-title">IDENTIFICAÇÃO</p>
+            <div class="form-grid employee-grid">
+              <label>
+                Código
+                <input
+                  id="employee-form-code"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="codeMaxLength"
+                  [value]="form().code"
+                  [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+                  (input)="updateField('code', $event)"
+                />
+                @if (fieldError('code')) {
+                  <span class="field-error" data-field-error="code">{{ fieldError('code') }}</span>
+                } @else {
+                  <span class="form-note">Em branco = próximo código da empresa.</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Nome
+                <input
+                  id="employee-form-name"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="nameMaxLength"
+                  [value]="form().name"
+                  [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+                  (input)="updateField('name', $event)"
+                />
+                @if (fieldError('name')) {
+                  <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+                }
+              </label>
+
+              <label>
+                Situação
+                <select id="employee-form-status" (change)="updateField('status', $event)">
+                  @for (status of statuses; track status.value) {
+                    <option
+                      [value]="status.value"
+                      [selected]="form().status === status.value.toString()"
+                    >
+                      {{ status.label }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('status')) {
+                  <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+                }
+              </label>
+
+              <label>
+                Turno
+                <select id="employee-form-shift" (change)="updateField('shift', $event)">
+                  @for (shift of shifts; track shift.value) {
+                    <option [value]="shift.value" [selected]="form().shift === shift.value.toString()">
+                      {{ shift.label }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('shift')) {
+                  <span class="field-error" data-field-error="shift">{{ fieldError('shift') }}</span>
+                }
+              </label>
+
+              <label>
+                Tipo de Funcionário
+                <select id="employee-form-role" (change)="updateField('role', $event)">
+                  @for (role of roles; track role.value) {
+                    <option [value]="role.value" [selected]="form().role === role.value.toString()">
+                      {{ role.label }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('role')) {
+                  <span class="field-error" data-field-error="role">{{ fieldError('role') }}</span>
+                }
+              </label>
+
+              <label class="employee-check">
+                <input
+                  id="employee-form-night-shift"
+                  type="checkbox"
+                  [checked]="form().nightShift === '1'"
+                  (change)="toggleNightShift($event)"
+                />
+                É Noturno
+              </label>
+            </div>
+
+            <p class="form-section-title">DOCUMENTOS E DATAS</p>
+            <div class="form-grid employee-grid employee-grid--four">
+              <label>
+                CPF
+                <input
+                  id="employee-form-cpf"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="cpfMaxLength"
+                  [value]="form().cpf"
+                  [attr.aria-invalid]="fieldError('cpf') ? 'true' : null"
+                  (input)="updateField('cpf', $event)"
+                />
+                @if (fieldError('cpf')) {
+                  <span class="field-error" data-field-error="cpf">{{ fieldError('cpf') }}</span>
+                }
+              </label>
+
+              <label>
+                Núm. RG
+                <input
+                  id="employee-form-rg"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="rgMaxLength"
+                  [value]="form().rg"
+                  [attr.aria-invalid]="fieldError('rg') ? 'true' : null"
+                  (input)="updateField('rg', $event)"
+                />
+                @if (fieldError('rg')) {
+                  <span class="field-error" data-field-error="rg">{{ fieldError('rg') }}</span>
+                }
+              </label>
+
+              <label>
+                Código RFID
+                <input
+                  id="employee-form-rfid"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="rfidMaxLength"
+                  [value]="form().rfidCode"
+                  [attr.aria-invalid]="fieldError('rfidCode') ? 'true' : null"
+                  (input)="updateField('rfidCode', $event)"
+                />
+                @if (fieldError('rfidCode')) {
+                  <span class="field-error" data-field-error="rfidCode">{{
+                    fieldError('rfidCode')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Data de Admissão
+                <input
+                  id="employee-form-hired-at"
+                  type="date"
+                  [value]="form().hiredAt"
+                  [attr.aria-invalid]="fieldError('hiredAt') ? 'true' : null"
+                  (input)="updateField('hiredAt', $event)"
+                />
+                @if (fieldError('hiredAt')) {
+                  <span class="field-error" data-field-error="hiredAt">{{ fieldError('hiredAt') }}</span>
+                }
+              </label>
+
+              <label>
+                Data Demissão
+                <input
+                  id="employee-form-dismissed-at"
+                  type="date"
+                  [value]="form().dismissedAt"
+                  [attr.aria-invalid]="fieldError('dismissedAt') ? 'true' : null"
+                  (input)="updateField('dismissedAt', $event)"
+                />
+                @if (fieldError('dismissedAt')) {
+                  <span class="field-error" data-field-error="dismissedAt">{{
+                    fieldError('dismissedAt')
+                  }}</span>
+                }
+              </label>
+            </div>
+          </div>
+        } @else if (activeTab() === 'access') {
+          <div role="tabpanel" data-panel="access" aria-label="Acesso ao sistema">
+            <p class="form-section-title">USUÁRIO (CONTROLE DE ACESSO)</p>
+            <div class="form-grid employee-grid">
+              <label class="span-2">
+                Usuário
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="employee-form-user"
+                    type="text"
+                    maxlength="19"
+                    autocomplete="off"
+                    [value]="form().userId"
+                    (input)="updateField('userId', $event)"
+                  />
+                } @else {
+                  <select id="employee-form-user" (change)="updateField('userId', $event)">
+                    <option value="" [selected]="form().userId === ''">Sem usuário vinculado</option>
+                    @for (user of userOptions(); track user.id) {
+                      <option [value]="user.id" [selected]="user.id === form().userId">
+                        {{ user.userName }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('userId')) {
+                  <span class="field-error" data-field-error="userId">{{ fieldError('userId') }}</span>
+                } @else {
+                  <span class="form-note">
+                    A lista mostra apenas os usuários sem vínculo com outro funcionário da empresa.
+                    A criação do usuário e a autorização por empresa ficam nas telas de usuários e
+                    empresas.
+                  </span>
+                }
+              </label>
+            </div>
+          </div>
+        } @else {
+          <div role="tabpanel" data-panel="address" aria-label="Endereço">
+            <p class="form-section-title">ENDEREÇO</p>
+            <div class="form-grid employee-grid">
+              <label class="span-2">
+                Endereço (rua)
+                <input
+                  id="employee-form-street"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="streetMaxLength"
+                  [value]="form().street"
+                  [attr.aria-invalid]="fieldError('street') ? 'true' : null"
+                  (input)="updateField('street', $event)"
+                />
+                @if (fieldError('street')) {
+                  <span class="field-error" data-field-error="street">{{ fieldError('street') }}</span>
+                }
+              </label>
+
+              <label>
+                Número
+                <input
+                  id="employee-form-number"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="numberMaxLength"
+                  [value]="form().number"
+                  (input)="updateField('number', $event)"
+                />
+                @if (fieldError('number')) {
+                  <span class="field-error" data-field-error="number">{{ fieldError('number') }}</span>
+                }
+              </label>
+
+              <label>
+                Complemento
+                <input
+                  id="employee-form-complement"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="complementMaxLength"
+                  [value]="form().complement"
+                  (input)="updateField('complement', $event)"
+                />
+                @if (fieldError('complement')) {
+                  <span class="field-error" data-field-error="complement">{{
+                    fieldError('complement')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Bairro
+                <input
+                  id="employee-form-district"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="districtMaxLength"
+                  [value]="form().district"
+                  (input)="updateField('district', $event)"
+                />
+                @if (fieldError('district')) {
+                  <span class="field-error" data-field-error="district">{{
+                    fieldError('district')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                CEP
+                <input
+                  id="employee-form-zip-code"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="zipCodeMaxLength"
+                  [value]="form().zipCode"
+                  (input)="updateField('zipCode', $event)"
+                />
+                @if (fieldError('zipCode')) {
+                  <span class="field-error" data-field-error="zipCode">{{
+                    fieldError('zipCode')
+                  }}</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Cidade
+                <input
+                  id="employee-form-city"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="cityMaxLength"
+                  [value]="form().city"
+                  (input)="updateField('city', $event)"
+                />
+                @if (fieldError('city')) {
+                  <span class="field-error" data-field-error="city">{{ fieldError('city') }}</span>
+                }
+              </label>
+
+              <label>
+                UF
+                <input
+                  id="employee-form-state"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="stateMaxLength"
+                  [value]="form().state"
+                  (input)="updateField('state', $event)"
+                />
+                @if (fieldError('state')) {
+                  <span class="field-error" data-field-error="state">{{ fieldError('state') }}</span>
+                }
+              </label>
+
+              <label>
+                País
+                <input
+                  id="employee-form-country"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="countryMaxLength"
+                  [value]="form().country"
+                  (input)="updateField('country', $event)"
+                />
+                @if (fieldError('country')) {
+                  <span class="field-error" data-field-error="country">{{
+                    fieldError('country')
+                  }}</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Ponto de referência
+                <input
+                  id="employee-form-reference"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="referenceMaxLength"
+                  [value]="form().reference"
+                  (input)="updateField('reference', $event)"
+                />
+                @if (fieldError('reference')) {
+                  <span class="field-error" data-field-error="reference">{{
+                    fieldError('reference')
+                  }}</span>
+                }
+              </label>
+            </div>
+          </div>
+        }
+
+        <p class="form-note">
+          O código vazio recebe a sequência de 6 dígitos da empresa. O endereço só é gravado quando
+          algum campo é preenchido; ao excluir o funcionário o endereço é removido se não estiver em
+          uso por outro cadastro.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

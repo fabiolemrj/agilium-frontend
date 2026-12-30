@@ -1,0 +1,408 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog pdv-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pdv-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do PDV" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="pdv-form-title">{{ isEdit() ? 'Editar PDV' : 'Novo PDV' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando PDV...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-tabs" role="tablist" aria-label="Seções do PDV">
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="general"
+            [class.active]="activeTab() === 'general'"
+            [attr.aria-selected]="activeTab() === 'general'"
+            (click)="selectTab('general')"
+          >
+            Identificação
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="peripherals"
+            [class.active]="activeTab() === 'peripherals'"
+            [attr.aria-selected]="activeTab() === 'peripherals'"
+            (click)="selectTab('peripherals')"
+          >
+            Periféricos
+          </button>
+        </div>
+
+        @if (activeTab() === 'general') {
+          <div role="tabpanel" data-panel="general" aria-label="Identificação">
+            <p class="form-section-title">IDENTIFICAÇÃO</p>
+            <div class="form-grid pdv-grid">
+              <label>
+                Código
+                <input
+                  id="pdv-form-code"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="codeMaxLength"
+                  [value]="form().code"
+                  [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+                  (input)="updateField('code', $event)"
+                />
+                @if (fieldError('code')) {
+                  <span class="field-error" data-field-error="code">{{ fieldError('code') }}</span>
+                } @else {
+                  <span class="form-note">Em branco = próximo código da empresa.</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Descrição
+                <input
+                  id="pdv-form-name"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="nameMaxLength"
+                  [value]="form().name"
+                  [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+                  (input)="updateField('name', $event)"
+                />
+                @if (fieldError('name')) {
+                  <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+                }
+              </label>
+
+              <label>
+                Situação
+                <select id="pdv-form-status" (change)="updateField('status', $event)">
+                  @for (status of statuses; track status.value) {
+                    <option [value]="status.value" [selected]="form().status === status.value.toString()">
+                      {{ status.label }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('status')) {
+                  <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Estoque
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="pdv-form-stock"
+                    type="text"
+                    maxlength="19"
+                    autocomplete="off"
+                    [value]="form().stockId"
+                    (input)="updateField('stockId', $event)"
+                  />
+                } @else {
+                  <select id="pdv-form-stock" (change)="updateField('stockId', $event)">
+                    <option value="" [selected]="form().stockId === ''">Selecione</option>
+                    @for (stock of stockOptions(); track stock.id) {
+                      <option [value]="stock.id" [selected]="stock.id === form().stockId">
+                        {{ stock.name || stock.id }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('stockId')) {
+                  <span class="field-error" data-field-error="stockId">{{ fieldError('stockId') }}</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Máquina que ocupa o PDV
+                <input
+                  id="pdv-form-machine"
+                  type="text"
+                  readonly
+                  [value]="machineName()"
+                  placeholder="Definida pela estação do PDV"
+                />
+                <span class="form-note">
+                  A associação da máquina é feita pela estação do PDV e pode ser desfeita na lista.
+                </span>
+              </label>
+            </div>
+
+            <p class="form-section-title">CERTIFICADO DIGITAL</p>
+            <div class="form-grid pdv-grid">
+              <label class="span-2">
+                Caminho do certificado digital
+                <input
+                  id="pdv-form-certificate-path"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="certificatePathMaxLength"
+                  [value]="form().certificatePath"
+                  [attr.aria-invalid]="fieldError('certificatePath') ? 'true' : null"
+                  (input)="updateField('certificatePath', $event)"
+                />
+                @if (fieldError('certificatePath')) {
+                  <span class="field-error" data-field-error="certificatePath">{{
+                    fieldError('certificatePath')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Senha do certificado digital
+                <input
+                  id="pdv-form-certificate-password"
+                  type="password"
+                  autocomplete="new-password"
+                  [attr.maxlength]="certificatePasswordMaxLength"
+                  [value]="form().certificatePassword"
+                  [placeholder]="
+                    isEdit() && hasCertificatePassword()
+                      ? 'Senha armazenada — deixe em branco para manter'
+                      : ''
+                  "
+                  [disabled]="clearPassword()"
+                  (input)="updateField('certificatePassword', $event)"
+                />
+                @if (fieldError('certificatePassword')) {
+                  <span class="field-error" data-field-error="certificatePassword">{{
+                    fieldError('certificatePassword')
+                  }}</span>
+                }
+              </label>
+
+              @if (isEdit() && hasCertificatePassword()) {
+                <label class="pdv-check">
+                  <input
+                    id="pdv-form-clear-password"
+                    type="checkbox"
+                    [checked]="clearPassword()"
+                    (change)="toggleClearPassword($event)"
+                  />
+                  Limpar senha do certificado
+                </label>
+              }
+            </div>
+          </div>
+        } @else {
+          <div role="tabpanel" data-panel="peripherals" aria-label="Periféricos">
+            <p class="form-section-title">IMPRESSORA E GAVETA</p>
+            <div class="form-grid pdv-grid">
+              <label class="span-2">
+                Impressora de cupom
+                <input
+                  id="pdv-form-printer-name"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="printerNameMaxLength"
+                  [value]="form().printerName"
+                  [attr.aria-invalid]="fieldError('printerName') ? 'true' : null"
+                  (input)="updateField('printerName', $event)"
+                />
+                @if (fieldError('printerName')) {
+                  <span class="field-error" data-field-error="printerName">{{
+                    fieldError('printerName')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Porta da impressora
+                <input
+                  id="pdv-form-printer-port"
+                  type="text"
+                  autocomplete="off"
+                  [attr.maxlength]="printerPortMaxLength"
+                  [value]="form().printerPort"
+                  [attr.aria-invalid]="fieldError('printerPort') ? 'true' : null"
+                  (input)="updateField('printerPort', $event)"
+                />
+                @if (fieldError('printerPort')) {
+                  <span class="field-error" data-field-error="printerPort">{{
+                    fieldError('printerPort')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Utiliza gaveta?
+                <select id="pdv-form-uses-drawer" (change)="updateField('usesDrawer', $event)">
+                  <option value="0" [selected]="form().usesDrawer === '0'">Não</option>
+                  <option value="1" [selected]="form().usesDrawer === '1'">Sim</option>
+                </select>
+                @if (fieldError('usesDrawer')) {
+                  <span class="field-error" data-field-error="usesDrawer">{{
+                    fieldError('usesDrawer')
+                  }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">BALANÇA</p>
+            <div class="form-grid pdv-grid pdv-grid--four">
+              <label>
+                Modelo (índice ACBrBAL)
+                <input
+                  id="pdv-form-scale-model"
+                  type="text"
+                  autocomplete="off"
+                  maxlength="3"
+                  [value]="form().scaleModel"
+                  [attr.aria-invalid]="fieldError('scaleModel') ? 'true' : null"
+                  (input)="updateField('scaleModel', $event)"
+                />
+                @if (fieldError('scaleModel')) {
+                  <span class="field-error" data-field-error="scaleModel">{{
+                    fieldError('scaleModel')
+                  }}</span>
+                } @else {
+                  <span class="form-note">-1 = não configurado.</span>
+                }
+              </label>
+
+              <label>
+                Porta
+                <select id="pdv-form-scale-port" (change)="updateField('scalePort', $event)">
+                  <option value="" [selected]="form().scalePort === ''">Não configurado</option>
+                  @for (port of balancePortOptions; track port) {
+                    <option [value]="port" [selected]="form().scalePort === port">{{ port }}</option>
+                  }
+                </select>
+                @if (fieldError('scalePort')) {
+                  <span class="field-error" data-field-error="scalePort">{{
+                    fieldError('scalePort')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Baud rate
+                <select id="pdv-form-scale-baud-rate" (change)="updateField('scaleBaudRate', $event)">
+                  <option value="" [selected]="form().scaleBaudRate === ''">Não configurado</option>
+                  @for (rate of baudRateOptions; track rate) {
+                    <option
+                      [value]="rate"
+                      [selected]="form().scaleBaudRate === rate.toString()"
+                    >
+                      {{ rate }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('scaleBaudRate')) {
+                  <span class="field-error" data-field-error="scaleBaudRate">{{
+                    fieldError('scaleBaudRate')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Data bits
+                <select id="pdv-form-scale-data-bits" (change)="updateField('scaleDataBits', $event)">
+                  <option value="" [selected]="form().scaleDataBits === ''">Não configurado</option>
+                  @for (bits of dataBitsOptions; track bits) {
+                    <option [value]="bits" [selected]="form().scaleDataBits === bits.toString()">
+                      {{ bits }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('scaleDataBits')) {
+                  <span class="field-error" data-field-error="scaleDataBits">{{
+                    fieldError('scaleDataBits')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Paridade
+                <select id="pdv-form-scale-parity" (change)="updateField('scaleParity', $event)">
+                  <option value="-1" [selected]="form().scaleParity === '-1'">
+                    Não configurado
+                  </option>
+                  @for (parity of parityOptions; track parity; let index = $index) {
+                    <option [value]="index" [selected]="form().scaleParity === index.toString()">
+                      {{ parity }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('scaleParity')) {
+                  <span class="field-error" data-field-error="scaleParity">{{
+                    fieldError('scaleParity')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Stop bits
+                <select id="pdv-form-scale-stop-bits" (change)="updateField('scaleStopBits', $event)">
+                  <option value="-1" [selected]="form().scaleStopBits === '-1'">
+                    Não configurado
+                  </option>
+                  @for (stopBits of stopBitsOptions; track stopBits; let index = $index) {
+                    <option [value]="index" [selected]="form().scaleStopBits === index.toString()">
+                      {{ stopBits }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('scaleStopBits')) {
+                  <span class="field-error" data-field-error="scaleStopBits">{{
+                    fieldError('scaleStopBits')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Handshake
+                <select id="pdv-form-scale-handshake" (change)="updateField('scaleHandshake', $event)">
+                  <option value="-1" [selected]="form().scaleHandshake === '-1'">
+                    Não configurado
+                  </option>
+                  @for (handshake of handshakeOptions; track handshake; let index = $index) {
+                    <option [value]="index" [selected]="form().scaleHandshake === index.toString()">
+                      {{ handshake }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('scaleHandshake')) {
+                  <span class="field-error" data-field-error="scaleHandshake">{{
+                    fieldError('scaleHandshake')
+                  }}</span>
+                }
+              </label>
+            </div>
+          </div>
+        }
+
+        <p class="form-note">
+          O código vazio recebe a sequência de 6 dígitos da empresa. A senha do certificado não é
+          exibida depois de gravada; a gaveta integrada exige a porta da impressora de cupom.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

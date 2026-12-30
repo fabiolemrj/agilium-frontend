@@ -1,0 +1,197 @@
+<section class="page profiles-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Perfis e permissões</h1>
+      <p class="page-description">Consulta e manutenção dos perfis e das permissões de cada perfil.</p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-button" (click)="openCreate()">Novo perfil</button>
+      }
+      @if (!canManage()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <section class="profiles-content" aria-live="polite">
+    @if (listState() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando perfis...</p>
+    } @else if (listState() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar perfis.
+      </p>
+    } @else if (listState() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os perfis. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retryList()">
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (listState() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">Nenhum perfil encontrado.</p>
+    } @else {
+      <div class="profile-workspace">
+        <nav class="profile-list" aria-label="Perfis cadastrados">
+          @for (profile of profiles(); track profile.profileId) {
+            <button
+              type="button"
+              class="profile-option"
+              [class.selected]="profile.profileId === selectedProfileId()"
+              [attr.aria-pressed]="profile.profileId === selectedProfileId()"
+              (click)="selectProfile(profile.profileId)"
+            >
+              <strong>{{ profile.description || '—' }}</strong>
+              <span>
+                {{ profile.userCount }}
+                {{ profile.userCount === 1 ? 'usuário' : 'usuários' }}
+              </span>
+            </button>
+          }
+        </nav>
+
+        <section class="permissions-panel" aria-live="polite">
+          @if (permissionState() === 'loading') {
+            <p class="state-message" data-permission-state="loading" role="status">
+              Carregando permissões...
+            </p>
+          } @else if (permissionState() === 'forbidden') {
+            <p
+              class="state-message state-error"
+              data-permission-state="forbidden"
+              role="alert"
+            >
+              Sem permissão para consultar as permissões deste perfil.
+            </p>
+          } @else if (permissionState() === 'error') {
+            <div class="state-message state-error" data-permission-state="error" role="alert">
+              <p>Não foi possível carregar as permissões. Tente novamente.</p>
+              <button type="button" class="secondary-button" (click)="retryPermissions()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (permissionState() === 'ready') {
+            @if (permissions(); as permissionSet) {
+              <header class="permissions-heading">
+                <div>
+                  <p class="eyebrow">PERMISSÕES</p>
+                  <h2>{{ permissionSet.profileName || 'Perfil' }}</h2>
+                </div>
+                <div class="permission-actions">
+                  <span class="permission-count">
+                    {{ selectedCount() }} de {{ permissionRows().length }} áreas liberadas
+                  </span>
+                  @if (canEditPermissions() && !protectedSelected() && permissionRows().length > 0) {
+                    <button type="button" class="secondary-button" (click)="markAllAreas()">
+                      Marcar todas
+                    </button>
+                    <button type="button" class="secondary-button" (click)="clearAllAreas()">
+                      Desmarcar todas
+                    </button>
+                    <button
+                      type="button"
+                      class="primary-button"
+                      [disabled]="savingPermissions()"
+                      (click)="savePermissions()"
+                    >
+                      {{ savingPermissions() ? 'Salvando...' : 'Salvar permissões' }}
+                    </button>
+                  }
+                </div>
+              </header>
+
+              @if (protectedSelected() && canEditPermissions()) {
+                <p class="protected-note" data-protected-note="true">
+                  O perfil Administrador mantém todas as áreas liberadas.
+                </p>
+              }
+
+              @if (canRename() || canDelete()) {
+                <div class="profile-actions">
+                  @if (canRename() && !protectedSelected()) {
+                    <button type="button" class="secondary-button" (click)="openRename()">
+                      Renomear perfil
+                    </button>
+                  }
+                  @if (canDelete() && !protectedSelected()) {
+                    <button
+                      type="button"
+                      class="secondary-button danger-button"
+                      [disabled]="(selectedProfile()?.userCount ?? 0) > 0"
+                      [attr.title]="(selectedProfile()?.userCount ?? 0) > 0
+                        ? 'Perfil possui usuários associados'
+                        : null"
+                      (click)="removeProfile()"
+                    >
+                      Excluir perfil
+                    </button>
+                  }
+                </div>
+              }
+
+              @if (permissionRows().length === 0) {
+                <p class="state-message" data-permission-state="empty" role="status">
+                  Nenhuma área de permissão cadastrada.
+                </p>
+              } @else {
+                <ul class="permission-tree" aria-label="Áreas de permissão">
+                  @for (row of permissionRows(); track row.areaId) {
+                    <li
+                      class="permission-row"
+                      [attr.data-selected]="row.selected"
+                      [style.padding-left.px]="14 + row.depth * 18"
+                    >
+                      @if (canTogglePermissions()) {
+                        <input
+                          type="checkbox"
+                          class="permission-checkbox"
+                          [checked]="row.selected"
+                          [attr.aria-label]="'Permissão para ' + (row.title || row.areaId)"
+                          [attr.data-area-checkbox]="row.areaId"
+                          (change)="toggleArea(row.areaId)"
+                        />
+                      } @else {
+                        <span class="permission-mark" aria-hidden="true">
+                          {{ row.selected ? '☑' : '☐' }}
+                        </span>
+                      }
+                      <span class="permission-title">{{ row.title || '—' }}</span>
+                      @if (row.tag !== null) {
+                        <span class="permission-tag">TAG {{ row.tag }}</span>
+                      }
+                      <span class="permission-status">
+                        {{ row.selected ? 'Liberada' : 'Bloqueada' }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </section>
+      </div>
+    }
+  </section>
+
+  @if (formDialog(); as dialog) {
+    <app-profile-form-dialog
+      [mode]="dialog.mode"
+      [profileId]="dialog.profileId"
+      [initialDescription]="dialog.initialDescription"
+      (saved)="onProfileSaved($event)"
+      (cancelled)="closeDialog()"
+    />
+  }
+</section>

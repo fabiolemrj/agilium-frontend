@@ -1,0 +1,82 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="classification-form-title"
+    tabindex="-1"
+  >
+    <form
+      class="form-shell"
+      [attr.aria-label]="isEdit() ? config().editTitle : config().newTitle"
+      novalidate
+      (submit)="submit($event)"
+    >
+      <header class="form-heading">
+        <h2 id="classification-form-title">
+          {{ isEdit() ? config().editTitle : config().newTitle }}
+        </h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando registro...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-grid">
+          <label>
+            Nome
+            <input
+              id="classification-form-name"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="config().nameMaxLength"
+              [value]="name()"
+              [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+              (input)="updateName($event)"
+            />
+            @if (fieldError('name')) {
+              <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+            }
+          </label>
+
+          <label>
+            Situação
+            <select id="classification-form-status" (change)="updateStatus($event)">
+              <option value="1" [selected]="status() === '1'">Ativo</option>
+              <option value="0" [selected]="status() === '0'">Inativo</option>
+            </select>
+            @if (fieldError('status')) {
+              <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-note">
+          O código é gerado automaticamente (sequência de 6 dígitos por empresa). Registros
+          vinculados a produtos não podem ser excluídos.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

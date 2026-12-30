@@ -1,0 +1,158 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 32px 20px;
+  overflow-y: auto;
+  background: rgb(15 25 32 / 55%);
+}
+
+.modal-dialog {
+  width: min(100%, 560px);
+  border-radius: 16px;
+  background: #f7fbfa;
+  box-shadow: 0 24px 60px rgb(15 25 32 / 28%);
+}
+
+.modal-dialog:focus {
+  outline: none;
+}
+
+.user-form {
+  padding: 20px 22px 22px;
+  border: 1px solid #dce8e7;
+  border-radius: 16px;
+  background: #f7fbfa;
+}
+
+.user-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.user-form-heading h2 {
+  margin: 0;
+  color: #17212b;
+  font-family: Manrope, 'DM Sans', sans-serif;
+  font-size: 1.05rem;
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #52636d;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.form-error {
+  margin: 0 0 12px;
+  color: #9c3d3d;
+  font-size: 0.84rem;
+}
+
+.field-error {
+  color: #b3261e;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.user-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.user-form-grid label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.user-form-grid .wide-field {
+  grid-column: span 2;
+}
+
+.user-form-grid input,
+.user-form-grid select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.user-form-grid [aria-invalid='true'] {
+  border-color: #c0392b;
+  background: #fff6f5;
+}
+
+.form-note {
+  margin: 12px 0 0;
+  color: #71818c;
+  font-size: 0.76rem;
+}
+
+.user-form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+button {
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.primary-button {
+  padding: 10px 16px;
+  background: #147c73;
+  color: #fff;
+}
+
+.secondary-button {
+  padding: 9px 13px;
+  background: #edf5f4;
+  color: #147c73;
+}
+
+@media (max-width: 620px) {
+  .modal-backdrop {
+    padding: 16px 12px;
+  }
+
+  .user-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .user-form-grid .wide-field {
+    grid-column: span 1;
+  }
+}

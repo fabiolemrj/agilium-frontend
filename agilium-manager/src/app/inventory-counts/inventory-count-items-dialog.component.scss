@@ -1,0 +1,255 @@
+.modal-dialog.record-dialog {
+  width: min(100%, 1120px);
+}
+
+.record-subtitle {
+  margin: 0 0 12px;
+  color: #52636d;
+  font-size: 0.82rem;
+}
+
+.record-empty {
+  margin: 0;
+  padding: 26px;
+  color: #6e7e86;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.items-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.items-search {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.items-search .search-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.items-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.items-search button {
+  padding: 0 18px;
+  background: #147c73;
+  color: #fff;
+}
+
+.add-panel {
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid #dce8e7;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.add-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.add-filters input {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  color: #26363e;
+  font: inherit;
+}
+
+.add-filters select {
+  flex: 0 1 200px;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+}
+
+.add-filters button {
+  padding: 0 18px;
+  background: #147c73;
+  color: #fff;
+}
+
+.add-options {
+  max-height: 220px;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.add-options li {
+  border-bottom: 1px solid #eef3f4;
+}
+
+.add-options li:last-child {
+  border-bottom: 0;
+}
+
+.add-options label {
+  display: grid;
+  grid-template-columns: 20px 70px minmax(0, 1fr) 160px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  color: #26363e;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.add-options input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+}
+
+.option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option-group {
+  color: #71818c;
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+.record-table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.record-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26363e;
+  font-size: 0.78rem;
+}
+
+.record-table-wrap th {
+  position: sticky;
+  top: 0;
+  padding: 8px 10px;
+  background: #f2f7f6;
+  color: #52636d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.record-table-wrap td {
+  padding: 8px 10px;
+  border-top: 1px solid #eef3f4;
+  white-space: nowrap;
+}
+
+.record-table-wrap .numeric {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-table-wrap .code {
+  color: #829098;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-table-wrap .actions-heading,
+.record-table-wrap .actions-cell {
+  text-align: right;
+}
+
+.quantity-input {
+  width: 110px;
+  padding: 5px 8px;
+  border: 1px solid #dce5e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  text-align: right;
+}
+
+.balance {
+  font-weight: 700;
+}
+
+.balance-loss {
+  color: #9c3d3d;
+}
+
+.balance-surplus {
+  color: #21744f;
+}
+
+.record-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.record-pagination p {
+  margin: 0;
+  color: #74838a;
+  font-size: 0.78rem;
+}
+
+.record-pagination .pagination-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.record-pagination button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dce5e7;
+  background: #fff;
+  color: #52636d;
+  font-size: 1.15rem;
+}
+
+@media (max-width: 620px) {
+  .add-options label {
+    grid-template-columns: 20px 60px minmax(0, 1fr);
+  }
+
+  .option-group {
+    display: none;
+  }
+}

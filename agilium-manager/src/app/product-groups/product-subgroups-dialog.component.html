@@ -1,0 +1,154 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog subgroup-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="subgroups-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="subgroups-title">Subgrupos do grupo</h2>
+        <button type="button" class="modal-close" aria-label="Fechar subgrupos" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      <p class="subgroup-subtitle">{{ groupLabel() }}</p>
+
+      @if (actionMessage()) {
+        <p class="subgroup-message" role="status" data-subgroups="success">{{ actionMessage() }}</p>
+      }
+      @if (actionError()) {
+        <p class="form-error" role="alert" data-subgroups="error">{{ actionError() }}</p>
+      }
+
+      @if (canManage()) {
+        <form class="subgroup-form" aria-label="Subgrupo" novalidate (submit)="submit($event)">
+          <label>
+            {{ editingId() === null ? 'Novo subgrupo' : 'Editar subgrupo' }}
+            <input
+              id="subgroup-form-name"
+              type="text"
+              autocomplete="off"
+              placeholder="Nome do subgrupo"
+              [attr.maxlength]="nameMaxLength"
+              [value]="name()"
+              (input)="updateName($event)"
+            />
+          </label>
+          <label class="subgroup-status">
+            Situação
+            <select id="subgroup-form-status" (change)="updateStatus($event)">
+              <option value="1" [selected]="status() === '1'">Ativo</option>
+              <option value="0" [selected]="status() === '0'">Inativo</option>
+            </select>
+          </label>
+          <div class="subgroup-form-actions">
+            <button
+              type="submit"
+              class="primary-button"
+              data-action="subgroup-save"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'Salvando...' : editingId() === null ? 'Adicionar' : 'Salvar' }}
+            </button>
+            @if (editingId() !== null) {
+              <button
+                type="button"
+                class="secondary-button"
+                data-action="subgroup-cancel"
+                [disabled]="saving()"
+                (click)="cancelEdit()"
+              >
+                Cancelar edição
+              </button>
+            }
+          </div>
+          @if (formError()) {
+            <p class="form-error" role="alert" data-subgroups="form-error">{{ formError() }}</p>
+          }
+        </form>
+      }
+
+      @if (state() === 'loading') {
+        <p class="loading-state" data-subgroups-state="loading" role="status">
+          Carregando subgrupos...
+        </p>
+      } @else if (state() === 'forbidden') {
+        <p class="form-error" data-subgroups-state="forbidden" role="alert">
+          Sem permissão para consultar os subgrupos.
+        </p>
+      } @else if (state() === 'error') {
+        <p class="form-error" data-subgroups-state="error" role="alert">
+          Não foi possível carregar os subgrupos.
+        </p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+        </div>
+      } @else if (state() === 'empty') {
+        <p class="subgroup-empty" data-subgroups-state="empty" role="status">
+          Este grupo não possui subgrupos.
+        </p>
+      } @else {
+        <div class="subgroup-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">Situação</th>
+                <th scope="col" class="numeric">Produtos</th>
+                <th scope="col" class="actions-heading">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item.subGroupId) {
+                <tr [attr.data-subgroup-row]="item.subGroupId">
+                  <td>{{ item.name }}</td>
+                  <td>
+                    <span
+                      class="status"
+                      [class.status-active]="item.status === 1"
+                      [class.status-inactive]="item.status !== 1"
+                    >
+                      {{ statusLabel(item.status) }}
+                    </span>
+                  </td>
+                  <td class="numeric">{{ item.productCount }}</td>
+                  <td class="actions-cell">
+                    <div class="row-actions">
+                      @if (canManage()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-edit-subgroup]="item.subGroupId"
+                          (click)="startEdit(item)"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          [disabled]="deletingId() === item.subGroupId"
+                          [attr.data-delete-subgroup]="item.subGroupId"
+                          (click)="deleteItem(item)"
+                        >
+                          Excluir
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>

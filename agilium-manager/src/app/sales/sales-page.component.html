@@ -1,0 +1,231 @@
+<section class="page sales-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OPERAÇÕES</p>
+      <h1>Vendas</h1>
+      <p class="page-description">
+        Consulta das vendas do PDV com itens, pagamentos, dados fiscais, espelho e cancelamento,
+        reproduzindo a lista legada do Manager.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (!canCancel()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="sale-search">Buscar por nº da venda, doc. fiscal, cliente, CPF, operador, PDV, produto ou moeda</label>
+      <div class="search-controls">
+        <input
+          id="sale-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-status-filter">Situação</label>
+      <select id="sale-status-filter" [value]="statusFilter()" (change)="updateStatusFilter($event)">
+        <option value="all">Todas</option>
+        <option value="1">Ativa</option>
+        <option value="0">Cancelada</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-emission-filter">Emissão</label>
+      <select
+        id="sale-emission-filter"
+        [value]="emissionFilter()"
+        (change)="updateEmissionFilter($event)"
+      >
+        <option value="all">Todas</option>
+        @for (item of emissions; track item.value) {
+          <option [value]="item.value.toString()">{{ item.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-document-filter">Documento fiscal</label>
+      <select
+        id="sale-document-filter"
+        [value]="documentTypeFilter()"
+        (change)="updateDocumentTypeFilter($event)"
+      >
+        <option value="all">Todos</option>
+        @for (item of documentTypes; track item.value) {
+          <option [value]="item.value.toString()">{{ item.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-from-filter">Venda de</label>
+      <input id="sale-from-filter" type="date" [value]="fromDate()" (input)="updateFromDate($event)" />
+    </div>
+
+    <div class="filter-field">
+      <label for="sale-to-filter">Venda até</label>
+      <input id="sale-to-filter" type="date" [value]="toDate()" (input)="updateToDate($event)" />
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando vendas...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar vendas.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar as vendas. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">{{ emptyMessage }}</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="sales-table">
+          <thead>
+            <tr>
+              <th scope="col">Venda</th>
+              <th scope="col">Data / hora</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Emissão</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Operador</th>
+              <th scope="col">Caixa / turno</th>
+              <th scope="col">Doc. fiscal</th>
+              <th scope="col" class="numeric">Total</th>
+              <th scope="col" class="numeric">Líquido</th>
+              <th scope="col" class="actions-heading">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (sale of sales(); track sale.id) {
+              <tr [attr.data-sale-row]="sale.id">
+                <td class="code">#{{ sale.number }}</td>
+                <td class="date-cell">{{ formatDateTime(sale.soldAt) }}</td>
+                <td>
+                  <span class="status" [class.status-active]="sale.status === activeStatus">
+                    {{ statusLabel(sale.status) }}
+                  </span>
+                </td>
+                <td>{{ emissionLabel(sale.emissionStatus) }}</td>
+                <td class="wrap-cell">
+                  {{ sale.customerName || '—' }}
+                  @if (sale.customerDocument) {
+                    <small>{{ sale.customerDocument }}</small>
+                  }
+                </td>
+                <td class="wrap-cell">
+                  {{ sale.operatorName || '—' }}
+                  @if (sale.pointOfSaleName) {
+                    <small>{{ sale.pointOfSaleName }}</small>
+                  }
+                </td>
+                <td class="wrap-cell">
+                  {{ sale.registerNumber ?? '—' }} · {{ registerStatusLabel(sale.registerStatus) }}
+                  @if (sale.turnNumber !== null) {
+                    <small>Turno {{ sale.turnNumber }}</small>
+                  }
+                </td>
+                <td class="wrap-cell">{{ fiscalDocumentLabel(sale) }}</td>
+                <td class="numeric">{{ formatPrice(sale.total) }}</td>
+                <td class="numeric">{{ formatPrice(sale.netTotal) }}</td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="row-button"
+                      [attr.data-sale-detail]="sale.id"
+                      [disabled]="busyId() === sale.id"
+                      (click)="openDetail(sale)"
+                    >
+                      Detalhes
+                    </button>
+                    @if (canCancelSale(sale)) {
+                      <button
+                        type="button"
+                        class="row-button danger"
+                        [attr.data-sale-cancel]="sale.id"
+                        [disabled]="busyId() === sale.id"
+                        (click)="openCancel(sale)"
+                      >
+                        Cancelar venda
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de vendas">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'venda' : 'vendas' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (detailTarget(); as target) {
+    <app-sale-detail-dialog
+      [saleId]="target.saleId"
+      [saleLabel]="target.label"
+      (cancelled)="closeDetail()"
+    />
+  }
+
+  @if (cancelTarget(); as target) {
+    <app-sale-cancel-dialog
+      [saleId]="target.saleId"
+      [saleLabel]="target.label"
+      (dismissed)="closeCancel()"
+      (cancelled)="onSaleCancelled()"
+    />
+  }
+</section>

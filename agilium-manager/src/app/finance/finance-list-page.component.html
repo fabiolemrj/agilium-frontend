@@ -1,0 +1,570 @@
+<section class="page finance-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">FINANCEIRO</p>
+      <h1>{{ title() }}</h1>
+      <p class="page-description">Consulta e manutenção das contas registradas no Agilium.</p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-button" (click)="openCreate()">Nova conta</button>
+      }
+      @if (!canCreate() && !canUpdate() && !canDelete()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="finance-search">Buscar por descrição, {{ partyColumn().toLowerCase() }}, plano de contas ou categoria</label>
+      <div class="search-controls">
+        <input
+          id="finance-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="finance-status">Situação</label>
+      <select id="finance-status" [value]="statusFilter()" (change)="updateStatusFilter($event)">
+        <option value="all">Todas</option>
+        <option value="pending">Previstas</option>
+        <option value="consolidated">Consolidadas</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="finance-period-field">Período</label>
+      <select
+        id="finance-period-field"
+        [value]="periodField()"
+        (change)="updatePeriodField($event)"
+      >
+        <option value="due">Vencimento</option>
+        <option value="payment">Pagamento</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="finance-period-from">De</label>
+      <input
+        id="finance-period-from"
+        type="date"
+        [value]="periodFrom()"
+        (change)="updatePeriodFrom($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="finance-period-to">Até</label>
+      <input
+        id="finance-period-to"
+        type="date"
+        [value]="periodTo()"
+        (change)="updatePeriodTo($event)"
+      />
+    </div>
+  </form>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  @if (formOpen()) {
+    <div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+      <div
+        #modalDialog
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="finance-form-title"
+        tabindex="-1"
+      >
+        <form class="entry-form" aria-label="Dados da conta" novalidate (submit)="submitForm($event)">
+          <header class="entry-form-heading">
+            <h2 id="finance-form-title">{{ editingId() ? 'Editar conta' : 'Nova conta' }}</h2>
+            <button
+              type="button"
+              class="modal-close"
+              aria-label="Fechar formulário"
+              (click)="cancelForm()"
+            >
+              ×
+            </button>
+          </header>
+
+          @if (formError()) {
+            <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+          }
+
+          <div class="entry-form-grid">
+            <label>
+              {{ partyColumn() }}
+              <select
+                id="finance-form-party"
+                [value]="formPartyId()"
+                [attr.aria-invalid]="fieldError('partyId') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('partyId') ? 'finance-form-party-error' : null"
+                (change)="updateFormField('partyId', $event)"
+              >
+                <option value="" disabled>Selecione</option>
+                @for (option of partyOptions(); track option.id) {
+                  <option [value]="option.id">{{ option.name || option.id }}</option>
+                }
+              </select>
+              @if (fieldError('partyId')) {
+                <span class="field-error" id="finance-form-party-error" data-field-error="partyId">
+                  {{ fieldError('partyId') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Categoria
+              <select
+                id="finance-form-category"
+                [value]="formCategoryId()"
+                [attr.aria-invalid]="fieldError('categoryId') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('categoryId') ? 'finance-form-category-error' : null"
+                (change)="updateFormField('categoryId', $event)"
+              >
+                <option value="" disabled>Selecione</option>
+                @for (option of lookups().categories; track option.id) {
+                  <option [value]="option.id">{{ option.name || option.id }}</option>
+                }
+              </select>
+              @if (fieldError('categoryId')) {
+                <span class="field-error" id="finance-form-category-error" data-field-error="categoryId">
+                  {{ fieldError('categoryId') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Plano de contas (opcional)
+              <select
+                id="finance-form-account-plan"
+                [value]="formAccountPlanId()"
+                [attr.aria-invalid]="fieldError('accountPlanId') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('accountPlanId') ? 'finance-form-account-plan-error' : null"
+                (change)="updateFormField('accountPlanId', $event)"
+              >
+                <option value="">Sem plano de contas</option>
+                @for (option of lookups().accounts; track option.id) {
+                  <option [value]="option.id">{{ option.name || option.id }}</option>
+                }
+              </select>
+              @if (fieldError('accountPlanId')) {
+                <span class="field-error" id="finance-form-account-plan-error" data-field-error="accountPlanId">
+                  {{ fieldError('accountPlanId') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Vencimento
+              <input
+                id="finance-form-due-date"
+                type="date"
+                required
+                [value]="formDueDate()"
+                [attr.aria-invalid]="fieldError('dueDate') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('dueDate') ? 'finance-form-due-date-error' : null"
+                (change)="updateFormField('dueDate', $event)"
+              />
+              @if (fieldError('dueDate')) {
+                <span class="field-error" id="finance-form-due-date-error" data-field-error="dueDate">
+                  {{ fieldError('dueDate') }}
+                </span>
+              }
+            </label>
+
+            <label class="wide-field">
+              Descrição
+              <input
+                id="finance-form-description"
+                type="text"
+                maxlength="100"
+                required
+                [value]="formDescription()"
+                [attr.aria-invalid]="fieldError('description') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('description') ? 'finance-form-description-error' : null"
+                (input)="updateFormField('description', $event)"
+              />
+              @if (fieldError('description')) {
+                <span class="field-error" id="finance-form-description-error" data-field-error="description">
+                  {{ fieldError('description') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Valor
+              <input
+                id="finance-form-base-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                [value]="formBaseAmount()"
+                [attr.aria-invalid]="fieldError('baseAmount') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('baseAmount') ? 'finance-form-base-amount-error' : null"
+                (input)="updateFormField('baseAmount', $event)"
+              />
+              @if (fieldError('baseAmount')) {
+                <span class="field-error" id="finance-form-base-amount-error" data-field-error="baseAmount">
+                  {{ fieldError('baseAmount') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Desconto
+              <input
+                id="finance-form-discount"
+                type="number"
+                min="0"
+                step="0.01"
+                [value]="formDiscountAmount()"
+                [attr.aria-invalid]="fieldError('discountAmount') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('discountAmount') ? 'finance-form-discount-error' : null"
+                (input)="updateFormField('discountAmount', $event)"
+              />
+              @if (fieldError('discountAmount')) {
+                <span class="field-error" id="finance-form-discount-error" data-field-error="discountAmount">
+                  {{ fieldError('discountAmount') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Acréscimo
+              <input
+                id="finance-form-addition"
+                type="number"
+                min="0"
+                step="0.01"
+                [value]="formAdditionAmount()"
+                [attr.aria-invalid]="fieldError('additionAmount') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('additionAmount') ? 'finance-form-addition-error' : null"
+                (input)="updateFormField('additionAmount', $event)"
+              />
+              @if (fieldError('additionAmount')) {
+                <span class="field-error" id="finance-form-addition-error" data-field-error="additionAmount">
+                  {{ fieldError('additionAmount') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Tipo
+              <select
+                id="finance-form-kind"
+                [value]="formKind()"
+                [attr.aria-invalid]="fieldError('kind') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('kind') ? 'finance-form-kind-error' : null"
+                (change)="updateFormField('kind', $event)"
+              >
+                <option value="eventual">Eventual</option>
+                <option value="fixed">Fixa</option>
+              </select>
+              @if (fieldError('kind')) {
+                <span class="field-error" id="finance-form-kind-error" data-field-error="kind">
+                  {{ fieldError('kind') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Nº NF
+              <input
+                id="finance-form-invoice-number"
+                type="text"
+                maxlength="45"
+                [value]="formInvoiceNumber()"
+                [attr.aria-invalid]="fieldError('invoiceNumber') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('invoiceNumber') ? 'finance-form-invoice-number-error' : null"
+                (input)="updateFormField('invoiceNumber', $event)"
+              />
+              @if (fieldError('invoiceNumber')) {
+                <span class="field-error" id="finance-form-invoice-number-error" data-field-error="invoiceNumber">
+                  {{ fieldError('invoiceNumber') }}
+                </span>
+              }
+            </label>
+
+            <label>
+              Data NF
+              <input
+                id="finance-form-invoice-date"
+                type="date"
+                [value]="formInvoiceDate()"
+                [attr.aria-invalid]="fieldError('invoiceDate') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('invoiceDate') ? 'finance-form-invoice-date-error' : null"
+                (change)="updateFormField('invoiceDate', $event)"
+              />
+              @if (fieldError('invoiceDate')) {
+                <span class="field-error" id="finance-form-invoice-date-error" data-field-error="invoiceDate">
+                  {{ fieldError('invoiceDate') }}
+                </span>
+              }
+            </label>
+
+            <label class="wide-field">
+              Observação
+              <textarea
+                id="finance-form-notes"
+                rows="2"
+                maxlength="255"
+                [value]="formNotes()"
+                [attr.aria-invalid]="fieldError('notes') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('notes') ? 'finance-form-notes-error' : null"
+                (input)="updateFormField('notes', $event)"
+              ></textarea>
+              @if (fieldError('notes')) {
+                <span class="field-error" id="finance-form-notes-error" data-field-error="notes">
+                  {{ fieldError('notes') }}
+                </span>
+              }
+            </label>
+          </div>
+
+          <footer class="entry-form-actions">
+            <button type="submit" class="primary-button" [disabled]="saving()">Salvar</button>
+            <button type="button" class="secondary-button" (click)="cancelForm()">Cancelar</button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (installmentTarget(); as target) {
+    <div
+      class="modal-backdrop"
+      data-modal="installments"
+      (click)="onInstallmentsBackdrop($event)"
+    >
+      <div
+        #installmentDialog
+        class="modal-dialog modal-dialog-small"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="finance-installments-title"
+        tabindex="-1"
+      >
+        <form class="entry-form" aria-label="Criar parcelas" novalidate (submit)="submitInstallments($event)">
+          <header class="entry-form-heading">
+            <h2 id="finance-installments-title">Criar parcelas</h2>
+            <button
+              type="button"
+              class="modal-close"
+              aria-label="Fechar formulário de parcelas"
+              (click)="cancelInstallments()"
+            >
+              ×
+            </button>
+          </header>
+
+          <p class="installment-summary">
+            {{ target.description || '—' }} · vencimento {{ formatDate(target.dueDate) }}
+          </p>
+
+          @if (installmentError()) {
+            <p class="form-error" role="alert" data-form="installment-error">{{ installmentError() }}</p>
+          }
+
+          <label class="installment-field">
+            Novas parcelas
+            <input
+              id="finance-installments-count"
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              required
+              [value]="installmentCount()"
+              [attr.aria-invalid]="installmentError() ? 'true' : null"
+              [attr.aria-describedby]="installmentError() ? 'finance-installments-count-error' : null"
+              (input)="updateInstallmentCount($event)"
+            />
+          </label>
+
+          <footer class="entry-form-actions">
+            <button type="submit" class="primary-button" [disabled]="installmentSaving()">
+              Gerar parcelas
+            </button>
+            <button type="button" class="secondary-button" (click)="cancelInstallments()">
+              Cancelar
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <dl class="summary-grid" aria-label="Resumo do filtro">
+    <div>
+      <dt>{{ summaryTitle() }}</dt>
+      <dd data-summary="total">{{ summary().totalAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</dd>
+    </div>
+    <div>
+      <dt>{{ summaryTitle() }} vencendo hoje</dt>
+      <dd data-summary="today">{{ summary().dueTodayAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</dd>
+    </div>
+    <div>
+      <dt>{{ summaryTitle() }} vencidas</dt>
+      <dd data-summary="overdue">{{ summary().overdueAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</dd>
+    </div>
+    <div>
+      <dt>{{ summaryTitle() }} consolidadas</dt>
+      <dd data-summary="consolidated">{{ summary().consolidatedAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</dd>
+    </div>
+  </dl>
+
+  <section class="finance-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando contas...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar {{ title().toLowerCase() }}.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar as contas. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhuma conta encontrada para este filtro.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data Vencimento</th>
+              <th scope="col">Data Pagamento</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Categoria</th>
+              <th scope="col">{{ partyColumn() }}</th>
+              <th scope="col">Situação</th>
+              <th scope="col" class="amount-column">Valor</th>
+              <th scope="col" class="amount-column">Valor Desconto</th>
+              <th scope="col" class="amount-column">Valor Acréscimos</th>
+              <th scope="col" class="amount-column">Total</th>
+              <th scope="col">Tipo Conta</th>
+              <th scope="col">Parcela</th>
+              <th scope="col">Total Parcela</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of entries(); track entry.id) {
+              <tr>
+                <td class="date-column">{{ formatDate(entry.dueDate) }}</td>
+                <td class="date-column">{{ formatDate(entry.paymentDate) }}</td>
+                <td>{{ entry.description || '—' }} ({{ entry.installment }} / {{ entry.totalInstallments || 1 }})</td>
+                <td>{{ entry.categoryName || '—' }}</td>
+                <td>{{ entry.partyName || '—' }}</td>
+                <td>
+                  <span class="status" [class.status-consolidated]="entry.status === 'consolidated'">
+                    {{ statusLabel(entry.status) }}
+                  </span>
+                </td>
+                <td class="amount-column">
+                  {{ entry.baseAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                </td>
+                <td class="amount-column">
+                  {{ entry.discountAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                </td>
+                <td class="amount-column">
+                  {{ entry.additionAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                </td>
+                <td class="amount-column">
+                  {{ entry.totalAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                </td>
+                <td>{{ kindLabel(entry.kind) }}</td>
+                <td class="number-column">{{ entry.installment }}</td>
+                <td class="number-column">{{ entry.totalInstallments || 1 }}</td>
+                <td class="row-actions">
+                  @if (hasRowActions(entry)) {
+                    @if (entry.status === 'consolidated') {
+                      <button type="button" class="row-button" (click)="consolidateEntry(entry)">
+                        Desconsolidar
+                      </button>
+                    } @else {
+                      @if (canUpdate()) {
+                        <button type="button" class="row-button" (click)="openEdit(entry)">Editar</button>
+                      }
+                      @if (canConsolidate()) {
+                        <button type="button" class="row-button" (click)="consolidateEntry(entry)">
+                          Consolidar
+                        </button>
+                      }
+                      @if (canInstallments() && isRoot(entry)) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          (click)="openInstallments(entry)"
+                        >
+                          Parcelas
+                        </button>
+                      }
+                      @if (canDelete()) {
+                        <button type="button" class="row-button danger" (click)="removeEntry(entry)">
+                          Excluir
+                        </button>
+                      }
+                    }
+                  } @else {
+                    <span class="row-locked">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de contas">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'conta' : 'contas' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+</section>

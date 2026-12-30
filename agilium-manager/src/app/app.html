@@ -1,0 +1,109 @@
+<div class="app-shell" [class.login-route]="isLoginRoute()">
+  <aside class="sidebar" [class.sidebar-open]="mobileNavOpen()" aria-label="Navegação principal">
+    <a class="brand" routerLink="/dashboard" (click)="closeMobileNav()">
+      <span class="brand-mark">
+        <img src="assets/branding/Icone_48x48.png" alt="" aria-hidden="true" />
+      </span>
+      <span class="brand-copy">
+        <span>AGILIUM</span>
+        <small>MANAGER</small>
+      </span>
+    </a>
+
+    <section class="workspace-card" aria-label="Ambiente atual">
+      <span class="workspace-label">AMBIENTE</span>
+      <div class="workspace-name">
+        <span>Gestão empresarial</span>
+        <span aria-hidden="true">⌄</span>
+      </div>
+      <span class="workspace-status"><span class="status-dot"></span> Demonstração local</span>
+    </section>
+
+    <nav class="sidebar-nav">
+      @for (group of navigationGroups; track group.label) {
+        <section class="nav-group">
+          <p class="nav-group-label">{{ group.label }}</p>
+          <div class="nav-items">
+            @for (item of group.items; track item.route) {
+              <a
+                class="nav-item"
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                (click)="closeMobileNav()"
+              >
+                <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
+                <span>{{ item.label }}</span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="demo-note">Autenticação integrada; módulos ainda sem conexão com dados.</div>
+      <div class="profile-card">
+        @if (currentUser(); as user) {
+          <span class="profile-avatar" aria-hidden="true">U</span>
+          <span class="profile-copy">
+            <strong>{{ user.displayName }}</strong>
+            <small>{{ user.userName }}</small>
+          </span>
+        } @else {
+          <span class="profile-avatar" aria-hidden="true">?</span>
+          <span class="profile-copy">
+            <strong>Sessão não iniciada</strong>
+            <small>Entre para acessar o Manager</small>
+          </span>
+        }
+      </div>
+    </div>
+  </aside>
+
+  @if (mobileNavOpen()) {
+    <button
+      class="mobile-backdrop"
+      type="button"
+      aria-label="Fechar menu"
+      (click)="closeMobileNav()"
+    ></button>
+  }
+
+  <div class="main-area">
+    <header class="topbar">
+      <button
+        class="mobile-menu-button"
+        type="button"
+        aria-label="Abrir navegação"
+        [attr.aria-expanded]="mobileNavOpen()"
+        (click)="toggleMobileNav()"
+      >
+        ☰
+      </button>
+      <div class="topbar-context">
+        <small>AGILIUM MANAGER</small>
+        <strong>Área administrativa</strong>
+      </div>
+      <div class="topbar-tools">
+        <span class="topbar-mode"><span></span> Sessão autenticada</span>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        @if (currentUser(); as user) {
+          <span class="account-name">{{ user.displayName }}</span>
+          <button class="logout-button" type="button" (click)="logout()">Sair</button>
+        } @else {
+          <span class="account-mark" aria-label="Sessão não iniciada">?</span>
+        }
+      </div>
+    </header>
+
+    <main id="main-content">
+      <router-outlet></router-outlet>
+    </main>
+
+    <footer class="app-footer">
+      <span>Agilium Manager</span>
+      <span>Shell de interface · sem dados de produção</span>
+    </footer>
+  </div>
+</div>

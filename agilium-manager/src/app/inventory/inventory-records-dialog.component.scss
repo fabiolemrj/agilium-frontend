@@ -1,0 +1,116 @@
+.modal-dialog.record-dialog {
+  width: min(100%, 880px);
+}
+
+.record-subtitle {
+  margin: 0 0 12px;
+  color: #52636d;
+  font-size: 0.82rem;
+}
+
+.record-search {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.record-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.record-search input:focus {
+  border-color: #168075;
+  outline: 3px solid rgb(22 128 117 / 14%);
+}
+
+.record-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: #74838a;
+  font-size: 0.76rem;
+}
+
+.record-pager-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.record-pager-controls button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #52636d;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.record-pager-controls button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.record-empty {
+  margin: 0;
+  padding: 26px;
+  color: #6e7e86;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.record-table-wrap {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.record-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26363e;
+  font-size: 0.78rem;
+}
+
+.record-table-wrap th {
+  position: sticky;
+  top: 0;
+  padding: 8px 10px;
+  background: #f2f7f6;
+  color: #52636d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.record-table-wrap td {
+  padding: 8px 10px;
+  border-top: 1px solid #eef3f4;
+  white-space: nowrap;
+}
+
+.record-table-wrap .numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.record-table-wrap .code {
+  color: #829098;
+  font-variant-numeric: tabular-nums;
+}

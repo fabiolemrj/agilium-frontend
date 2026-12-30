@@ -1,0 +1,113 @@
+.modal-dialog.record-dialog {
+  width: min(100%, 880px);
+}
+
+.record-subtitle {
+  margin: 0 0 12px;
+  color: #52636d;
+  font-size: 0.82rem;
+}
+
+.record-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.record-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26363e;
+  font-size: 0.78rem;
+}
+
+.record-table-wrap th {
+  position: sticky;
+  top: 0;
+  padding: 8px 10px;
+  background: #f2f7f6;
+  color: #52636d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.record-table-wrap td {
+  padding: 8px 10px;
+  border-top: 1px solid #eef3f4;
+}
+
+.record-table-wrap .numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.record-remove-button {
+  padding: 4px 8px;
+  border: 1px solid #f0d4d4;
+  border-radius: 8px;
+  background: #fff;
+  color: #9c3d3d;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.record-remove-button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.record-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e3eef0;
+}
+
+.record-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.record-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #52636d;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.record-form input,
+.record-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.record-form-note {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.74rem;
+}
+
+@media (max-width: 760px) {
+  .record-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

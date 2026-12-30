@@ -1,0 +1,57 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sale-cancel-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Cancelar venda" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="sale-cancel-title">Cancelar venda</h2>
+        <button type="button" class="modal-close" aria-label="Fechar cancelamento" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ saleLabel() }}</p>
+
+      @if (formError()) {
+        <p class="form-error" role="alert" data-cancel="error">{{ formError() }}</p>
+      }
+
+      <div class="form-grid">
+        <label class="wide-field">
+          Justificativa do cancelamento
+          <textarea
+            id="sale-cancel-reason"
+            rows="4"
+            [attr.maxlength]="maximumLength"
+            [value]="reason()"
+            [attr.aria-invalid]="reasonError() ? 'true' : null"
+            (input)="updateReason($event)"
+          ></textarea>
+          @if (reasonError()) {
+            <span class="field-error" data-cancel="reason-error">{{ reasonError() }}</span>
+          }
+        </label>
+      </div>
+
+      <p class="form-note">
+        Obrigatório no mínimo {{ minimumLength }} caracteres, como no cancelamento legado. Os
+        produtos não retornam ao estoque (paridade com o legado) e vales usados na venda são
+        reativados. Vendas com documento fiscal emitido não podem ser canceladas nesta tela.
+      </p>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" data-cancel="confirm" [disabled]="saving()">
+          {{ saving() ? 'Cancelando...' : 'Confirmar cancelamento' }}
+        </button>
+        <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+          Voltar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

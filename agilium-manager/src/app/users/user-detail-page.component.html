@@ -1,0 +1,172 @@
+<section class="page user-detail-page">
+  <a class="back-link" routerLink="/users">
+    <span aria-hidden="true">←</span> Voltar a usuários
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Detalhe do usuário</h1>
+      <p class="page-description">Dados do usuário e das empresas autorizadas.</p>
+    </div>
+    <div class="heading-actions">
+      @if (detailState() === 'ready' && user() && canUpdate()) {
+        <button type="button" class="primary-button" (click)="openEdit()">Editar</button>
+      }
+      @if (detailState() === 'ready' && user() && canSetActive()) {
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="activeBusy()"
+          (click)="toggleActive()"
+        >
+          {{ user()?.active ? 'Desativar' : 'Reativar' }}
+        </button>
+      }
+      @if (!canManage()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  @if (detailState() === 'loading') {
+    <p class="state-message" data-state="loading" role="status">Carregando usuário...</p>
+  } @else if (detailState() === 'not-found') {
+    <p class="state-message" data-state="not-found" role="status">Usuário não encontrado.</p>
+  } @else if (detailState() === 'forbidden') {
+    <p class="state-message state-error" data-state="forbidden" role="alert">
+      Sem permissão para consultar este usuário.
+    </p>
+  } @else if (detailState() === 'error') {
+    <div class="state-message state-error" data-state="error" role="alert">
+      <p>Não foi possível carregar o usuário. Tente novamente.</p>
+      <button type="button" class="secondary-button" (click)="retryDetail()">
+        Tentar novamente
+      </button>
+    </div>
+  } @else {
+    @if (user(); as entry) {
+      <dl class="detail-grid">
+        <div>
+          <dt>ID</dt>
+          <dd class="user-id">{{ entry.userId }}</dd>
+        </div>
+        <div>
+          <dt>Nome</dt>
+          <dd>{{ entry.displayName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Usuário</dt>
+          <dd>{{ entry.userName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>E-mail</dt>
+          <dd>{{ entry.email || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Perfil</dt>
+          <dd>{{ entry.profileName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Situação</dt>
+          <dd>
+            <span class="status" [class.status-active]="entry.active">
+              {{ entry.active ? 'Ativo' : 'Inativo' }}
+            </span>
+          </dd>
+        </div>
+      </dl>
+    }
+
+    <section class="companies-panel" aria-live="polite">
+      <header class="companies-heading">
+        <div>
+          <p class="eyebrow">ACESSO</p>
+          <h2>Empresas autorizadas</h2>
+        </div>
+        <div class="companies-heading-actions">
+          @if (companyState() === 'ready') {
+            <span class="companies-count">
+              {{ authorizedCount() }} de {{ companies().length }} empresas
+            </span>
+          }
+          @if (companyState() === 'ready' && canToggleCompanies() && companies().length > 0) {
+            <button
+              type="button"
+              class="primary-button"
+              [disabled]="savingCompanies()"
+              (click)="saveCompanies()"
+            >
+              {{ savingCompanies() ? 'Salvando...' : 'Salvar empresas' }}
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (companyState() === 'ready' && administratorLogin() && canAuthorizeCompanies()) {
+        <p class="protected-note" data-protected-note="true">
+          O usuário ADMIN mantém todas as empresas autorizadas.
+        </p>
+      }
+
+      @if (companyState() === 'loading') {
+        <p class="state-message" data-company-state="loading" role="status">
+          Carregando empresas...
+        </p>
+      } @else if (companyState() === 'forbidden') {
+        <p class="state-message state-error" data-company-state="forbidden" role="alert">
+          Sem permissão para consultar as empresas deste usuário.
+        </p>
+      } @else if (companyState() === 'error') {
+        <div class="state-message state-error" data-company-state="error" role="alert">
+          <p>Não foi possível carregar as empresas. Tente novamente.</p>
+          <button type="button" class="secondary-button" (click)="retryCompanies()">
+            Tentar novamente
+          </button>
+        </div>
+      } @else if (companies().length === 0) {
+        <p class="state-message" data-company-state="empty" role="status">
+          Nenhuma empresa cadastrada.
+        </p>
+      } @else {
+        <ul class="company-list" aria-label="Empresas">
+          @for (company of companies(); track company.companyId) {
+            <li class="company-row" [attr.data-authorized]="company.authorized">
+              @if (canToggleCompanies()) {
+                <input
+                  type="checkbox"
+                  class="company-checkbox"
+                  [checked]="company.authorized"
+                  [attr.aria-label]="'Autorizar ' + (company.displayName || company.companyId)"
+                  [attr.data-company-checkbox]="company.companyId"
+                  (change)="toggleCompany(company.companyId)"
+                />
+              }
+              <span class="company-name">{{ company.displayName || '—' }}</span>
+              <span class="company-id">ID {{ company.companyId }}</span>
+              <span class="company-status" [class.company-status-authorized]="company.authorized">
+                {{ company.authorized ? 'Autorizada' : 'Não autorizada' }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (editing() && user(); as entry) {
+    <app-user-edit-dialog
+      [entry]="entry"
+      [profiles]="profiles()"
+      (saved)="onUserSaved()"
+      (cancelled)="closeEdit()"
+    />
+  }
+</section>

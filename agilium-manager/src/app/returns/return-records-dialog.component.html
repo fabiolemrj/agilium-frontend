@@ -1,0 +1,219 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="return-records-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="return-records-title">Sublistas da devolução</h2>
+        <button type="button" class="modal-close" aria-label="Fechar sublistas" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ returnLabel() }}</p>
+
+      <div class="form-tabs" role="tablist" aria-label="Sublistas da devolução">
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="items"
+          [class.active]="activeTab() === 'items'"
+          [attr.aria-selected]="activeTab() === 'items'"
+          (click)="selectTab('items')"
+        >
+          Itens da devolução
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="sale-items"
+          [class.active]="activeTab() === 'sale-items'"
+          [attr.aria-selected]="activeTab() === 'sale-items'"
+          (click)="selectTab('sale-items')"
+        >
+          Itens da venda
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="voucher"
+          [class.active]="activeTab() === 'voucher'"
+          [attr.aria-selected]="activeTab() === 'voucher'"
+          (click)="selectTab('voucher')"
+        >
+          Vale troca
+        </button>
+      </div>
+
+      @if (activeTab() === 'items') {
+        <div role="tabpanel" data-panel="items" aria-label="Itens da devolução">
+          @if (itemsState() === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando itens da devolução...
+            </p>
+          } @else if (itemsState() === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar os itens da devolução.
+            </p>
+          } @else if (itemsState() === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar os itens da devolução.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (itemsState() === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              Nenhum item devolvido nesta devolução.
+            </p>
+          } @else {
+            <div class="record-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Produto</th>
+                    <th scope="col" class="numeric">Seq. item venda</th>
+                    <th scope="col" class="numeric">Quantidade devolvida</th>
+                    <th scope="col" class="numeric">Valor do item</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of items(); track row.id) {
+                    <tr [attr.data-return-item]="row.id">
+                      <td class="code">{{ row.productCode }}</td>
+                      <td>{{ row.productName }}</td>
+                      <td class="numeric">{{ row.saleSequence }}</td>
+                      <td class="numeric">{{ formatQuantity(row.quantity) }}</td>
+                      <td class="numeric">{{ formatPrice(row.value) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'sale-items') {
+        <div role="tabpanel" data-panel="sale-items" aria-label="Itens da venda">
+          @if (saleItemsState() === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando itens da venda...
+            </p>
+          } @else if (saleItemsState() === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar os itens da venda.
+            </p>
+          } @else if (saleItemsState() === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar os itens da venda.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (saleItemsState() === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              A venda vinculada não possui itens.
+            </p>
+          } @else {
+            <div class="record-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col" class="numeric">Seq.</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Produto</th>
+                    <th scope="col" class="numeric">Qtd. vendida</th>
+                    <th scope="col" class="numeric">Total</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col" class="numeric">Qtd. devolvida</th>
+                    <th scope="col" class="numeric">Valor devolvido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of saleItems(); track row.saleItemId) {
+                    <tr [attr.data-return-sale-item]="row.saleItemId">
+                      <td class="numeric">{{ row.sequence }}</td>
+                      <td class="code">{{ row.productCode }}</td>
+                      <td>{{ row.productName }}</td>
+                      <td class="numeric">{{ formatQuantity(row.soldQuantity) }}</td>
+                      <td class="numeric">{{ formatPrice(row.soldTotal) }}</td>
+                      <td>{{ saleItemStatusLabel(row.status) }}</td>
+                      <td class="numeric">
+                        {{ row.selected ? formatQuantity(row.returnedQuantity) : '—' }}
+                      </td>
+                      <td class="numeric">
+                        {{ row.selected ? formatPrice(row.returnedValue) : '—' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'voucher') {
+        <div role="tabpanel" data-panel="voucher" aria-label="Vale troca">
+          @if (voucherState() === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando vale troca...
+            </p>
+          } @else if (voucherState() === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar o vale troca.
+            </p>
+          } @else if (voucherState() === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar o vale troca.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (voucherState() === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              Esta devolução ainda não gerou vale troca.
+            </p>
+          } @else if (voucher(); as info) {
+            @if (info.voucher; as voucher) {
+              <dl class="voucher-card" data-voucher>
+                <dt>Código</dt>
+                <dd>{{ voucher.code || '—' }}</dd>
+                <dt>Código de barras</dt>
+                <dd>{{ voucher.barcode || '—' }}</dd>
+                <dt>Tipo</dt>
+                <dd>{{ voucherTypeLabel(voucher.type) }}</dd>
+                <dt>Situação</dt>
+                <dd>{{ voucherStatusLabel(voucher.status) }}</dd>
+                <dt>Valor</dt>
+                <dd>R$ {{ formatPrice(voucher.value) }}</dd>
+                <dt>Gerado em</dt>
+                <dd>{{ formatDateTime(voucher.createdAt) }}</dd>
+              </dl>
+            }
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>

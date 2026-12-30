@@ -1,0 +1,30 @@
+<section class="page reports-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">RELATÓRIOS</p>
+      <h1>Relatórios</h1>
+      <p class="page-description">
+        Consultas e relatórios gerenciais do Manager. Selecione um relatório para gerar.
+      </p>
+    </div>
+  </header>
+
+  <section class="report-cards" aria-label="Relatórios disponíveis">
+    @for (card of cards; track card.route) {
+      <article class="report-card" [attr.data-report-card]="card.route">
+        <span class="report-icon" aria-hidden="true">{{ card.icon }}</span>
+        <h2>{{ card.title }}</h2>
+        <p>{{ card.description }}</p>
+        @if (canOpen(card)) {
+          <a class="report-link" [routerLink]="card.route">Abrir relatório</a>
+        } @else {
+          <span class="readonly-badge">Sem permissão para este relatório</span>
+        }
+      </article>
+    }
+  </section>
+</section>

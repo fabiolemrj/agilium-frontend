@@ -1,0 +1,67 @@
+.suppliers-table th,
+.suppliers-table td {
+  vertical-align: middle;
+}
+
+.suppliers-table .name-cell {
+  min-width: 220px;
+  white-space: normal;
+  color: #17212b;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.suppliers-table .trade-cell {
+  min-width: 150px;
+  max-width: 220px;
+  white-space: normal;
+  color: #5c6d76;
+  line-height: 1.35;
+}
+
+.suppliers-table .document-cell,
+.suppliers-table .city-cell {
+  font-variant-numeric: tabular-nums;
+}
+
+.suppliers-table .city-cell {
+  min-width: 130px;
+  white-space: normal;
+}
+
+.suppliers-table .city-cell .uf {
+  color: #829098;
+  font-weight: 600;
+}
+
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid #dce8e7;
+  border-radius: 999px;
+  background: #f7fbfa;
+  color: #3c4f5a;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.actions-cell .row-button {
+  white-space: nowrap;
+}

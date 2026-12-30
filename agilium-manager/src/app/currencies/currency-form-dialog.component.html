@@ -1,0 +1,242 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog currency-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="currency-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados da moeda" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="currency-form-title">{{ isEdit() ? 'Editar moeda' : 'Nova moeda' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando moeda...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <p class="form-section-title">IDENTIFICAÇÃO</p>
+        <div class="form-grid currency-grid">
+          <label>
+            Código
+            <input
+              id="currency-form-code"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="codeMaxLength"
+              [value]="form().code"
+              [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+              (input)="updateField('code', $event)"
+            />
+            @if (fieldError('code')) {
+              <span class="field-error" data-field-error="code">{{ fieldError('code') }}</span>
+            } @else {
+              <span class="form-note">Em branco = próximo código da empresa.</span>
+            }
+          </label>
+
+          <label class="span-2">
+            Descrição
+            <input
+              id="currency-form-name"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="nameMaxLength"
+              [value]="form().name"
+              [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+              (input)="updateField('name', $event)"
+            />
+            @if (fieldError('name')) {
+              <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+            }
+          </label>
+
+          <label>
+            Situação
+            <select id="currency-form-status" (change)="updateField('status', $event)">
+              @for (status of statuses; track status.value) {
+                <option
+                  [value]="status.value"
+                  [selected]="form().status === status.value.toString()"
+                >
+                  {{ status.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('status')) {
+              <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo Doc. Fiscal
+            <select
+              id="currency-form-document-type"
+              (change)="updateField('documentType', $event)"
+            >
+              @for (documentType of documentTypes; track documentType.value) {
+                <option
+                  [value]="documentType.value"
+                  [selected]="form().documentType === documentType.value.toString()"
+                >
+                  {{ documentType.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('documentType')) {
+              <span class="field-error" data-field-error="documentType">{{
+                fieldError('documentType')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo de Moeda
+            <select id="currency-form-type" (change)="updateField('type', $event)">
+              @for (currencyType of currencyTypes; track currencyType.value) {
+                <option
+                  [value]="currencyType.value"
+                  [selected]="form().type === currencyType.value.toString()"
+                >
+                  {{ currencyType.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('type')) {
+              <span class="field-error" data-field-error="type">{{ fieldError('type') }}</span>
+            }
+          </label>
+
+          <label>
+            Situação de Troco
+            <select
+              id="currency-form-change-status"
+              (change)="updateField('changeStatus', $event)"
+            >
+              @for (changeStatus of changeStatuses; track changeStatus.value) {
+                <option
+                  [value]="changeStatus.value"
+                  [selected]="form().changeStatus === changeStatus.value.toString()"
+                >
+                  {{ changeStatus.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('changeStatus')) {
+              <span class="field-error" data-field-error="changeStatus">{{
+                fieldError('changeStatus')
+              }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-section-title">BOTÃO NO PDV</p>
+        <div class="form-grid currency-grid">
+          <label>
+            Cor do botão no PDV
+            <input
+              id="currency-form-button-color"
+              type="color"
+              [value]="form().buttonColor"
+              (input)="updateField('buttonColor', $event)"
+            />
+            @if (fieldError('buttonColor')) {
+              <span class="field-error" data-field-error="buttonColor">{{
+                fieldError('buttonColor')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Cor da fonte do botão
+            <input
+              id="currency-form-font-color"
+              type="color"
+              [value]="form().fontColor"
+              (input)="updateField('fontColor', $event)"
+            />
+            @if (fieldError('fontColor')) {
+              <span class="field-error" data-field-error="fontColor">{{
+                fieldError('fontColor')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Tecla de atalho
+            <select id="currency-form-shortcut" (change)="updateField('shortcutKey', $event)">
+              @for (shortcut of shortcutKeys; track shortcut) {
+                <option [value]="shortcut" [selected]="form().shortcutKey === shortcut">
+                  {{ shortcut === '' ? 'Nenhum' : shortcut }}
+                </option>
+              }
+            </select>
+            @if (fieldError('shortcutKey')) {
+              <span class="field-error" data-field-error="shortcutKey">{{
+                fieldError('shortcutKey')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Taxa Adm. %
+            <input
+              id="currency-form-rate"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="7"
+              [value]="form().rate"
+              [attr.aria-invalid]="fieldError('rate') ? 'true' : null"
+              (input)="updateField('rate', $event)"
+            />
+            @if (fieldError('rate')) {
+              <span class="field-error" data-field-error="rate">{{ fieldError('rate') }}</span>
+            } @else {
+              <span class="form-note">Opcional, de 0 a 100.</span>
+            }
+          </label>
+
+          <div class="currency-preview-field">
+            <span>Exemplo do botão</span>
+            <span
+              class="currency-preview"
+              data-currency-form-preview
+              [style.background-color]="form().buttonColor"
+              [style.color]="form().fontColor"
+            >
+              {{ form().name || 'Exemplo' }}
+            </span>
+          </div>
+        </div>
+
+        <p class="form-note">
+          A tecla de atalho não pode repetir outra moeda da empresa; o código vazio recebe a
+          sequência de 6 dígitos. As cores são gravadas no formato de cor do legado para manter a
+          compatibilidade com o PDV.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

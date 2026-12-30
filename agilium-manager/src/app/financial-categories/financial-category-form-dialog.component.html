@@ -1,0 +1,75 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="category-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados da categoria" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="category-form-title">{{ isEdit() ? 'Editar categoria' : 'Nova categoria' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando categoria...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-grid">
+          <label>
+            Nome
+            <input
+              id="category-form-name"
+              type="text"
+              autocomplete="off"
+              [attr.maxlength]="nameMaxLength"
+              [value]="form().name"
+              [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+              (input)="updateField('name', $event)"
+            />
+            @if (fieldError('name')) {
+              <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+            }
+          </label>
+
+          <label>
+            Situação
+            <select id="category-form-status" (change)="updateField('status', $event)">
+              <option value="1" [selected]="form().status === '1'">Ativo</option>
+              <option value="0" [selected]="form().status === '0'">Inativo</option>
+            </select>
+            @if (fieldError('status')) {
+              <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-note">
+          O nome aceita até 20 caracteres. Categorias usadas em contas a pagar ou a receber não podem
+          ser excluídas, apenas inativadas.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

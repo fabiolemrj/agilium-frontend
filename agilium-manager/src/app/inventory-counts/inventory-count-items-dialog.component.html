@@ -1,0 +1,300 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inventory-count-items-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="inventory-count-items-title">Itens do inventário</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar itens do inventário"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ countLabel() }}</p>
+
+      @if (message()) {
+        <p class="action-message" role="status" data-items="success">{{ message() }}</p>
+      }
+      @if (actionError()) {
+        <p class="action-message action-error" role="alert" data-items="error">
+          {{ actionError() }}
+        </p>
+      }
+
+      <div class="items-toolbar">
+        @if (canAdd() && canManageItems()) {
+          <button
+            type="button"
+            class="secondary-button"
+            data-action="toggle-add"
+            [disabled]="busyId() !== null"
+            (click)="toggleAdd()"
+          >
+            {{ showAdd() ? 'Fechar seleção' : 'Incluir item' }}
+          </button>
+        }
+        @if (canAddStock() && canManageItems()) {
+          <button
+            type="button"
+            class="secondary-button"
+            data-action="from-stock"
+            [disabled]="busyId() !== null"
+            (click)="addFromStock()"
+          >
+            Todos os produtos do estoque
+          </button>
+        }
+        @if (canAnalyze()) {
+          <button
+            type="button"
+            class="secondary-button"
+            data-action="refresh-stock"
+            [disabled]="busyId() !== null"
+            (click)="refreshStock()"
+          >
+            Atualizar quant. estoque
+          </button>
+        }
+      </div>
+
+      @if (showAdd()) {
+        <section class="add-panel" data-panel="add" aria-label="Incluir itens no inventário">
+          <form class="add-filters" role="search" (submit)="submitAddSearch($event)">
+            <input
+              id="inventory-count-add-search"
+              type="search"
+              maxlength="100"
+              autocomplete="off"
+              placeholder="Buscar por código, nome ou código de barras"
+              [value]="addSearch()"
+              (input)="updateAddSearch($event)"
+            />
+            <select
+              id="inventory-count-add-group"
+              aria-label="Grupo de produto"
+              [value]="addGroupId()"
+              (change)="updateAddGroup($event)"
+            >
+              <option value="">Todos os grupos</option>
+              @for (group of groups(); track group.groupId) {
+                <option [value]="group.groupId" [selected]="addGroupId() === group.groupId">
+                  {{ group.name }}
+                </option>
+              }
+            </select>
+            <button type="submit" [disabled]="optionsState() === 'loading'">Buscar</button>
+          </form>
+
+          @if (optionsState() === 'loading') {
+            <p class="loading-state" data-options="loading" role="status">
+              Carregando produtos...
+            </p>
+          } @else if (optionsState() === 'forbidden') {
+            <p class="form-error" data-options="forbidden" role="alert">
+              Sem permissão para consultar produtos.
+            </p>
+          } @else if (optionsState() === 'error') {
+            <p class="form-error" data-options="error" role="alert">
+              Não foi possível carregar os produtos. Tente novamente.
+            </p>
+          } @else if (optionsState() === 'empty') {
+            <p class="record-empty" data-options="empty" role="status">
+              Nenhum produto ativo disponível para esta consulta.
+            </p>
+          } @else {
+            <ul class="add-options">
+              @for (product of options(); track product.productId) {
+                <li>
+                  <label>
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(product.productId)"
+                      [attr.data-option]="product.productId"
+                      (change)="toggleProduct(product.productId)"
+                    />
+                    <span class="code">{{ product.code }}</span>
+                    <span class="option-name">{{ product.name }}</span>
+                    <span class="option-group">{{ product.groupName || '—' }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="primary-button"
+              data-action="add-selected"
+              [disabled]="busyId() !== null || selectedCount() === 0"
+              (click)="addSelected()"
+            >
+              Incluir selecionados ({{ selectedCount() }})
+            </button>
+            <button type="button" class="secondary-button" (click)="toggleAdd()">
+              Fechar
+            </button>
+          </div>
+        </section>
+      }
+
+      <form class="items-search" role="search" (submit)="submitSearch($event)">
+        <label for="inventory-count-items-search">Buscar itens por código ou produto</label>
+        <div class="search-controls">
+          <input
+            id="inventory-count-items-search"
+            type="search"
+            maxlength="100"
+            autocomplete="off"
+            [value]="searchText()"
+            (input)="updateSearch($event)"
+          />
+          <button type="submit" [disabled]="pageState().state === 'loading'">Buscar</button>
+        </div>
+      </form>
+
+      @if (pageState().state === 'loading') {
+        <p class="loading-state" data-items="loading" role="status">Carregando itens...</p>
+      } @else if (pageState().state === 'forbidden') {
+        <p class="form-error" data-items="forbidden" role="alert">
+          Sem permissão para consultar os itens do inventário.
+        </p>
+      } @else if (pageState().state === 'error') {
+        <p class="form-error" data-items="error" role="alert">
+          Não foi possível carregar os itens do inventário.
+        </p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+        </div>
+      } @else if (pageState().state === 'empty') {
+        <p class="record-empty" data-items="empty" role="status">
+          Nenhum item no inventário para esta consulta.
+        </p>
+      } @else {
+        <div class="record-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Grupo</th>
+                <th scope="col">Código</th>
+                <th scope="col">Produto</th>
+                <th scope="col">Data análise</th>
+                <th scope="col">Usuário</th>
+                <th scope="col" class="numeric">Custo médio</th>
+                <th scope="col" class="numeric">Quant. apurada</th>
+                <th scope="col" class="numeric">Quant. estoque</th>
+                <th scope="col" class="numeric">Perda / Sobra</th>
+                @if (editable() || (canRemove() && canManageItems())) {
+                  <th scope="col" class="actions-heading">Ações</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of pageState().items; track item.id) {
+                <tr [attr.data-item-row]="item.id">
+                  <td>{{ item.groupName || '—' }}</td>
+                  <td class="code">{{ item.productCode }}</td>
+                  <td>{{ item.productName }}</td>
+                  <td>{{ formatDateTime(item.analyzedAt) }}</td>
+                  <td>{{ item.analysisUser || '—' }}</td>
+                  <td class="numeric">{{ formatPrice(item.averageCost) }}</td>
+                  <td class="numeric">
+                    @if (editable()) {
+                      <input
+                        class="quantity-input"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        [attr.aria-label]="'Quantidade apurada de ' + item.productName"
+                        [attr.data-quantity]="item.id"
+                        [value]="draftValue(item)"
+                        (input)="updateDraft(item.id, $event)"
+                      />
+                    } @else {
+                      {{ formatQuantity(item.analyzedQuantity) }}
+                    }
+                  </td>
+                  <td class="numeric">{{ formatQuantity(item.stockQuantity) }}</td>
+                  <td class="numeric">
+                    @if (item.balance === 'P') {
+                      <span class="balance balance-loss">Perda {{ formatQuantity(item.difference) }}</span>
+                    } @else if (item.balance === 'S') {
+                      <span class="balance balance-surplus">Sobra {{ formatQuantity(item.difference) }}</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  @if (editable() || (canRemove() && canManageItems())) {
+                    <td class="actions-cell">
+                      <div class="row-actions">
+                        @if (editable()) {
+                          <button
+                            type="button"
+                            class="row-button"
+                            [attr.data-save-item]="item.id"
+                            [disabled]="busyId() === item.id"
+                            (click)="saveItem(item)"
+                          >
+                            Gravar
+                          </button>
+                        }
+                        @if (canRemove() && canManageItems()) {
+                          <button
+                            type="button"
+                            class="row-button danger"
+                            [attr.data-remove-item]="item.id"
+                            [disabled]="busyId() === item.id"
+                            (click)="removeItem(item)"
+                          >
+                            Excluir
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination record-pagination" aria-label="Paginação de itens do inventário">
+          <p>
+            {{ pageState().totalCount }}
+            {{ pageState().totalCount === 1 ? 'item' : 'itens' }}
+            <span aria-hidden="true">·</span>
+            Página {{ pageState().page }} de {{ pageCount() }}
+          </p>
+          <div class="pagination-controls">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="pageState().page <= 1 || pageState().state === 'loading'"
+              (click)="previousPage()"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Próxima página"
+              [disabled]="pageState().page >= pageCount() || pageState().state === 'loading'"
+              (click)="nextPage()"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    </div>
+  </div>
+</div>

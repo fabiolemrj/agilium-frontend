@@ -1,0 +1,131 @@
+.modal-dialog.return-dialog {
+  width: min(100%, 940px);
+}
+
+.form-grid.return-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.return-items-wrap {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.return-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26363e;
+  font-size: 0.78rem;
+}
+
+.return-items-table th {
+  position: sticky;
+  top: 0;
+  padding: 8px 10px;
+  background: #f2f7f6;
+  color: #52636d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.return-items-table td {
+  padding: 8px 10px;
+  border-top: 1px solid #eef3f4;
+  vertical-align: middle;
+}
+
+.return-items-table .numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.return-items-table input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.item-input {
+  width: 92px;
+  padding: 6px 8px;
+  border: 1px solid #dce5e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+  text-align: right;
+}
+
+.item-input:disabled {
+  background: #f4f7f7;
+  color: #9aa7ad;
+  cursor: default;
+}
+
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid #dce8e7;
+  border-radius: 999px;
+  background: #f7fbfa;
+  color: #3c4f5a;
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.type-tag-returned {
+  border-color: #f0d4d4;
+  background: #fdf3f3;
+  color: #9c3d3d;
+}
+
+.return-total {
+  color: #17212b;
+  font-weight: 650;
+}
+
+.return-observation {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.return-observation textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.return-observation [aria-invalid='true'] {
+  border-color: #c0392b;
+  background: #fff6f5;
+}
+
+@media (max-width: 640px) {
+  .form-grid.return-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .item-input {
+    width: 70px;
+  }
+}

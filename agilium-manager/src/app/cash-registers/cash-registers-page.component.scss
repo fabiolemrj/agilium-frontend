@@ -1,0 +1,12 @@
+.cash-table {
+  min-width: 1120px;
+}
+
+.cash-table .status-open {
+  background: #e7f5ef;
+  color: #21744f;
+}
+
+.cash-table .amount-column {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,207 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="product-records-title"
+    tabindex="-1"
+  >
+    <section class="form-shell">
+      <header class="form-heading">
+        <h2 id="product-records-title">{{ title() }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar sublista" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (productLabel()) {
+        <p class="record-subtitle" data-records-product>{{ productLabel() }}</p>
+      }
+
+      @if (clientPriceError()) {
+        <p class="form-error" role="alert" data-form="error">{{ clientPriceError() }}</p>
+      }
+
+      @if (state() === 'loading') {
+        <p class="loading-state" data-state="loading" role="status">Carregando registros...</p>
+      } @else if (state() === 'forbidden') {
+        <p class="state-message state-error" data-state="forbidden" role="alert">
+          Sem permissão para consultar esta sublista.
+        </p>
+      } @else if (state() === 'error') {
+        <div class="state-message state-error" data-state="error" role="alert">
+          <p>Não foi possível carregar os registros. Tente novamente.</p>
+          <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+        </div>
+      } @else if (state() === 'empty') {
+        <p class="state-message" data-state="empty" role="status">
+          Nenhum registro encontrado para este produto.
+        </p>
+      } @else {
+        <div class="record-table-wrap">
+          @if (kind() === 'stock') {
+            <table data-table="stock-movements">
+              <thead>
+                <tr>
+                  <th scope="col">Data/Hora</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Qtd.</th>
+                  <th scope="col">Estoque</th>
+                  <th scope="col">Usuário</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of movements(); track row.id) {
+                  <tr [attr.data-stock-row]="row.id">
+                    <td>{{ formatDateTime(row.movedAt) }}</td>
+                    <td>{{ movementTypeLabel(row.type) }}</td>
+                    <td>{{ row.description || '—' }}</td>
+                    <td class="numeric">{{ formatQuantity(row.quantity) }}</td>
+                    <td>{{ row.stockName || '—' }}</td>
+                    <td>{{ row.userName || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else if (kind() === 'price-history') {
+            <table data-table="price-history">
+              <thead>
+                <tr>
+                  <th scope="col">Data/Hora</th>
+                  <th scope="col">Usuário</th>
+                  <th scope="col">Preço anterior</th>
+                  <th scope="col">Preço novo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of priceHistory(); track row.id) {
+                  <tr [attr.data-price-row]="row.id">
+                    <td>{{ formatDateTime(row.changedAt) }}</td>
+                    <td>{{ row.userName || '—' }}</td>
+                    <td class="numeric">{{ formatPrice(row.oldPrice) }}</td>
+                    <td class="numeric">{{ formatPrice(row.newPrice) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <table data-table="client-prices">
+              <thead>
+                <tr>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Diferença</th>
+                  <th scope="col">Tipo de valor</th>
+                  <th scope="col">Valor</th>
+                  <th scope="col">Valor a cobrar</th>
+                  <th scope="col">Usuário</th>
+                  <th scope="col">Data/Hora</th>
+                  @if (canUpdate()) {
+                    <th scope="col">Ações</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of clientPrices(); track row.id) {
+                  <tr [attr.data-client-price-row]="row.id">
+                    <td>{{ row.clientName || row.clientId }}</td>
+                    <td>{{ differenceLabel(row.differenceType) }}</td>
+                    <td>{{ valueTypeLabel(row.valueType) }}</td>
+                    <td class="numeric">{{ formatValue(row) }}</td>
+                    <td class="numeric">{{ chargeText(row) }}</td>
+                    <td>{{ row.userName || '—' }}</td>
+                    <td>{{ formatDateTime(row.createdAt) }}</td>
+                    @if (canUpdate()) {
+                      <td>
+                        <button
+                          type="button"
+                          class="record-remove-button"
+                          [disabled]="removingClientPriceId() === row.id"
+                          [attr.data-remove-client-price]="row.id"
+                          (click)="removeClientPrice(row)"
+                        >
+                          Excluir
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      }
+
+      @if (showClientPriceForm()) {
+        <form class="record-form" (submit)="addClientPrice($event)">
+          <div class="record-form-grid">
+            <label>
+              Cliente
+              <select id="client-price-client" (change)="updateClient($event)">
+                <option value="" [selected]="selectedClientId() === ''">Selecione</option>
+                @for (client of clientLookups(); track client.id) {
+                  <option [value]="client.id" [selected]="client.id === selectedClientId()">
+                    {{ client.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              Diferença
+              <select id="client-price-difference" (change)="updateDifferenceType($event)">
+                @for (item of differences; track item.value) {
+                  <option
+                    [value]="item.value"
+                    [selected]="item.value + '' === selectedDifferenceType()"
+                  >
+                    {{ item.label }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              Tipo de valor
+              <select id="client-price-value-type" (change)="updateValueType($event)">
+                @for (item of valueTypes; track item.value) {
+                  <option [value]="item.value" [selected]="item.value + '' === selectedValueType()">
+                    {{ item.label }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              Valor
+              <input
+                id="client-price-value"
+                type="number"
+                min="0"
+                step="any"
+                [value]="clientPriceValue()"
+                (input)="updateClientPriceValue($event)"
+              />
+            </label>
+            <button
+              type="submit"
+              class="primary-button"
+              data-action="add-client-price"
+              [disabled]="savingClientPrice()"
+            >
+              {{ savingClientPrice() ? 'Adicionando...' : 'Adicionar' }}
+            </button>
+          </div>
+          @if (clientLookupsUnavailable()) {
+            <p class="record-form-note" data-lookups="unavailable">
+              Não foi possível carregar a lista de clientes; feche e reabra a sublista para tentar
+              novamente.
+            </p>
+          }
+        </form>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </section>
+  </div>
+</div>

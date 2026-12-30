@@ -1,0 +1,220 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cash-records-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="cash-records-title">Vendas, movimentações e moedas do caixa</h2>
+        <button type="button" class="modal-close" aria-label="Fechar sublistas" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ cashRegisterLabel() }}</p>
+
+      <div class="form-tabs" role="tablist" aria-label="Sublistas do caixa">
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="sales"
+          [class.active]="activeTab() === 'sales'"
+          [attr.aria-selected]="activeTab() === 'sales'"
+          (click)="selectTab('sales')"
+        >
+          Vendas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="movements"
+          [class.active]="activeTab() === 'movements'"
+          [attr.aria-selected]="activeTab() === 'movements'"
+          (click)="selectTab('movements')"
+        >
+          Movimentações
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="coins"
+          [class.active]="activeTab() === 'coins'"
+          [attr.aria-selected]="activeTab() === 'coins'"
+          (click)="selectTab('coins')"
+        >
+          Moedas
+        </button>
+      </div>
+
+      @if (currentState() === 'loading') {
+        <p class="loading-state" data-records-state="loading" role="status">Carregando registros...</p>
+      } @else if (currentState() === 'forbidden') {
+        <p class="form-error" data-records-state="forbidden" role="alert">
+          Sem permissão para consultar os registros do caixa.
+        </p>
+      } @else if (currentState() === 'error') {
+        <div class="record-error" data-records-state="error" role="alert">
+          <p class="form-error">Não foi possível carregar os registros do caixa.</p>
+          <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+        </div>
+      } @else if (currentState() === 'empty') {
+        <p class="loading-state" data-records-state="empty" role="status">{{ emptyMessage() }}</p>
+      } @else if (activeTab() === 'sales') {
+        <div class="record-table-wrap" data-panel="sales" role="tabpanel" aria-label="Vendas">
+          <table class="record-table">
+            <thead>
+              <tr>
+                <th scope="col">Nº Venda</th>
+                <th scope="col">Data/Hora</th>
+                <th scope="col" class="amount-column">Valor</th>
+                <th scope="col" class="amount-column">Acréscimos</th>
+                <th scope="col" class="amount-column">Descontos</th>
+                <th scope="col" class="amount-column">Total</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">CPF do Cliente</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sale of salesPage().items; track sale.id) {
+                <tr [attr.data-sale-row]="sale.id">
+                  <td class="number-column">{{ sale.number }}</td>
+                  <td>{{ formatDateTime(sale.soldAt) }}</td>
+                  <td class="amount-column">{{ sale.amount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                  <td class="amount-column">{{ sale.additionAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                  <td class="amount-column">{{ sale.discountAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                  <td class="amount-column">{{ sale.totalAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                  <td>{{ saleStatusLabel(sale.status) }}</td>
+                  <td>{{ sale.customerName || '—' }}</td>
+                  <td>{{ sale.customerDocument || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (activeTab() === 'movements') {
+        <div class="record-table-wrap" data-panel="movements" role="tabpanel" aria-label="Movimentações">
+          <table class="record-table">
+            <thead>
+              <tr>
+                <th scope="col">Tipo</th>
+                <th scope="col">Descrição</th>
+                <th scope="col" class="amount-column">Valor</th>
+                <th scope="col">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movement of movementsPage().items; track movement.id) {
+                <tr [attr.data-movement-row]="movement.id">
+                  <td>{{ movementTypeLabel(movement.type) }}</td>
+                  <td>{{ movement.description || '—' }}</td>
+                  <td class="amount-column">{{ movement.amount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                  <td>{{ movementStatusLabel(movement.status) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="record-table-wrap" data-panel="coins" role="tabpanel" aria-label="Moedas">
+          @if (canCorrectCoins()) {
+            <div class="coin-actions">
+              <button
+                type="button"
+                class="secondary-button"
+                data-action="correct-coin"
+                [disabled]="!canOpenCorrection()"
+                (click)="requestCorrection()"
+              >
+                Realizar Correção
+              </button>
+              <span class="coin-actions-hint">
+                Selecione a moeda na lista para corrigir o valor do fechamento.
+              </span>
+            </div>
+          }
+          @if (actionMessage()) {
+            <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+          }
+          <table class="record-table">
+            <thead>
+              <tr>
+                <th scope="col">Moeda</th>
+                <th scope="col" class="amount-column">Total Recebido (Original)</th>
+                <th scope="col" class="amount-column">Valor Recebido (Corrigido)</th>
+                <th scope="col">Usuário Correção</th>
+                <th scope="col">Corrigido em</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (coin of coinsPage().items; track coin.id) {
+                <tr
+                  [attr.data-coin-row]="coin.id"
+                  [class.selected]="selectedCoinId() === coin.id"
+                  [attr.aria-selected]="selectedCoinId() === coin.id"
+                  (click)="selectCoin(coin)"
+                >
+                  <td>{{ coin.currencyName || '—' }}</td>
+                  <td class="amount-column">{{ coin.originalAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                  <td class="amount-column">
+                    @if (coin.correctedAmount === null) {
+                      —
+                    } @else {
+                      {{ coin.correctedAmount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                    }
+                  </td>
+                  <td>{{ coin.correctionUserName || '—' }}</td>
+                  <td>{{ formatDateTime(coin.correctedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <footer class="record-pagination" aria-label="Paginação dos registros do caixa">
+        <p>
+          {{ currentTotalCount() }} {{ currentTotalCount() === 1 ? 'registro' : 'registros' }}
+          <span aria-hidden="true">·</span>
+          Página {{ currentPage() }} de {{ pageCountFor(activeTab()) }}
+        </p>
+        <div class="record-pagination-controls">
+          <button
+            type="button"
+            class="secondary-button"
+            data-records-action="previous"
+            [disabled]="currentPage() <= 1 || currentState() === 'loading'"
+            (click)="previousPage()"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="secondary-button"
+            data-records-action="next"
+            [disabled]="currentPage() >= pageCountFor(activeTab()) || currentState() === 'loading'"
+            (click)="nextPage()"
+          >
+            ›
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+
+@if (correctionTarget(); as coin) {
+  <app-coin-correction-dialog
+    [cashRegisterId]="cashRegisterId()"
+    [coin]="coin"
+    (corrected)="onCoinCorrected($event)"
+    (cancelled)="cancelCorrection()"
+  />
+}

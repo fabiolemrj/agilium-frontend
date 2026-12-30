@@ -1,0 +1,72 @@
+.modal-dialog.currency-dialog {
+  width: min(100%, 820px);
+}
+
+.currency-dialog .form-section-title {
+  margin: 20px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e3eef0;
+}
+
+.currency-dialog .form-section-title:first-child {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.form-grid.currency-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-grid.currency-grid .span-2 {
+  grid-column: span 2;
+}
+
+.form-grid.currency-grid label .form-note {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.form-grid.currency-grid input[type='color'] {
+  height: 36px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.currency-preview-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.currency-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  padding: 7px 14px;
+  border: 1px solid #cbd5d8;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .form-grid.currency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .form-grid.currency-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-grid.currency-grid .span-2 {
+    grid-column: span 1;
+  }
+}

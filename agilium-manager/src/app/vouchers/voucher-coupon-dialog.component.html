@@ -1,0 +1,89 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog coupon-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="voucher-coupon-title"
+    tabindex="-1"
+  >
+    <div class="coupon-shell">
+      <header class="form-heading">
+        <h2 id="voucher-coupon-title">Cupom do vale {{ voucherLabel() }}</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar cupom"
+          (click)="close()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-coupon="loading" role="status">Carregando cupom...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-coupon="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="close()">Fechar</button>
+        </div>
+      } @else if (coupon(); as data) {
+        <article class="coupon" aria-label="Cupom do vale">
+          <header class="coupon-company">
+            <strong>{{ data.companyName || 'Empresa' }}</strong>
+            @if (data.companyDocument) {
+              <span>CNPJ: {{ data.companyDocument }}</span>
+            }
+          </header>
+
+          <hr class="coupon-divider" />
+
+          <p class="coupon-title">CUPOM DE VALE</p>
+
+          <hr class="coupon-divider" />
+
+          <dl class="coupon-data">
+            <dt>Tipo</dt>
+            <dd data-coupon-field="type">{{ typeLabel(data.type) }}</dd>
+            <dt>Código</dt>
+            <dd data-coupon-field="code">{{ data.code }}</dd>
+            <dt>Data</dt>
+            <dd data-coupon-field="date">{{ formatDateTime(data.occurredAt) }}</dd>
+            @if (data.clientName) {
+              <dt>Cliente</dt>
+              <dd data-coupon-field="client">{{ data.clientName }}</dd>
+            }
+            @if (data.clientDocument) {
+              <dt>CPF/CNPJ</dt>
+              <dd data-coupon-field="document">{{ data.clientDocument }}</dd>
+            }
+          </dl>
+
+          <p class="coupon-value" data-coupon-field="value">
+            {{ formatCurrency(data.value) }}
+          </p>
+
+          <hr class="coupon-divider" />
+
+          <p class="coupon-barcode" data-coupon-field="barcode">{{ data.barcode ?? '—' }}</p>
+        </article>
+
+        @if (printError()) {
+          <p class="form-error" role="alert" data-coupon="print-error">{{ printError() }}</p>
+        }
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="primary-button"
+            data-action="print-coupon"
+            (click)="printCoupon()"
+          >
+            Imprimir
+          </button>
+          <button type="button" class="secondary-button" (click)="close()">Fechar</button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

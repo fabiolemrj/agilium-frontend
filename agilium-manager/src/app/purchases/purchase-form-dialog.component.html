@@ -1,0 +1,592 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog purchase-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="purchase-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados da compra" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="purchase-form-title">{{ isEdit() ? 'Editar compra' : 'Nova compra' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando compra...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        @if (readOnly()) {
+          <p class="form-note" data-form="readonly">
+            Compra importada por XML: os dados permanecem somente leitura. Utilize Efetivar,
+            Cancelar ou o cadastro automático de produtos na lista de compras.
+          </p>
+        }
+
+        <div class="form-grid purchase-grid">
+          <label>
+            Fornecedor
+            <select
+              id="purchase-form-supplier"
+              [disabled]="readOnly()"
+              (change)="updateSupplier($event)"
+            >
+              <option value="" [selected]="supplierId() === ''">Selecione</option>
+              @for (supplier of suppliers(); track supplier.id) {
+                <option [value]="supplier.id" [selected]="supplierId() === supplier.id">
+                  {{ supplier.name }}
+                </option>
+              }
+            </select>
+            @if (fieldError('supplierId')) {
+              <span class="field-error" data-field-error="supplierId">{{ fieldError('supplierId') }}</span>
+            }
+          </label>
+
+          <label>
+            Turno
+            <select id="purchase-form-shift" [disabled]="readOnly()" (change)="updateShift($event)">
+              <option value="" [selected]="shiftId() === ''">Sem turno</option>
+              @for (shift of shifts(); track shift.id) {
+                <option [value]="shift.id" [selected]="shiftId() === shift.id">
+                  {{ shift.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('shiftId')) {
+              <span class="field-error" data-field-error="shiftId">{{ fieldError('shiftId') }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo de comprovante
+            <select
+              id="purchase-form-document-type"
+              [disabled]="readOnly()"
+              (change)="updateDocumentType($event)"
+            >
+              @for (type of documentTypes; track type.value) {
+                <option [value]="type.value" [selected]="documentType() === type.value">
+                  {{ type.label }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Data da compra
+            <input
+              id="purchase-form-purchased-at"
+              type="date"
+              [disabled]="readOnly()"
+              [value]="purchasedAt()"
+              (change)="updatePurchasedAt($event)"
+            />
+            @if (fieldError('purchasedAt')) {
+              <span class="field-error" data-field-error="purchasedAt">{{ fieldError('purchasedAt') }}</span>
+            }
+          </label>
+
+          <label>
+            Data da nota fiscal
+            <input
+              id="purchase-form-invoice-date"
+              type="date"
+              [disabled]="readOnly()"
+              [value]="invoiceDate()"
+              (change)="updateInvoiceDate($event)"
+            />
+          </label>
+
+          <label>
+            CFOP
+            <input
+              id="purchase-form-cfop"
+              type="text"
+              inputmode="numeric"
+              [disabled]="readOnly()"
+              [value]="cfop()"
+              (input)="updateCfop($event)"
+            />
+            @if (fieldError('cfop')) {
+              <span class="field-error" data-field-error="cfop">{{ fieldError('cfop') }}</span>
+            }
+          </label>
+
+          <label>
+            Nº da nota fiscal
+            <input
+              id="purchase-form-invoice-number"
+              type="text"
+              [attr.maxlength]="invoiceNumberMaxLength"
+              [disabled]="readOnly()"
+              [value]="invoiceNumber()"
+              (input)="updateInvoiceNumber($event)"
+            />
+          </label>
+
+          <label>
+            Série da nota fiscal
+            <input
+              id="purchase-form-invoice-serie"
+              type="text"
+              [attr.maxlength]="invoiceSerieMaxLength"
+              [disabled]="readOnly()"
+              [value]="invoiceSerie()"
+              (input)="updateInvoiceSerie($event)"
+            />
+          </label>
+
+          <label class="wide-field">
+            Chave de acesso da NFe
+            <input
+              id="purchase-form-invoice-key"
+              type="text"
+              [attr.maxlength]="invoiceKeyMaxLength"
+              [disabled]="readOnly()"
+              [value]="invoiceKey()"
+              [attr.aria-invalid]="fieldError('invoiceKey') ? 'true' : null"
+              (input)="updateInvoiceKey($event)"
+            />
+            @if (fieldError('invoiceKey')) {
+              <span class="field-error" data-field-error="invoiceKey">{{ fieldError('invoiceKey') }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-section-title">VALORES DA NOTA</p>
+        <div class="form-grid purchase-values-grid">
+          <label>
+            Frete
+            <input
+              id="purchase-form-freight"
+              type="text"
+              inputmode="decimal"
+              data-amount="freight"
+              [disabled]="readOnly()"
+              [value]="freight()"
+              (input)="updateAmount('freight', $event)"
+            />
+            @if (fieldError('freight')) {
+              <span class="field-error" data-field-error="freight">{{ fieldError('freight') }}</span>
+            }
+          </label>
+
+          <label>
+            Seguro
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="insurance"
+              [disabled]="readOnly()"
+              [value]="insurance()"
+              (input)="updateAmount('insurance', $event)"
+            />
+            @if (fieldError('insurance')) {
+              <span class="field-error" data-field-error="insurance">{{ fieldError('insurance') }}</span>
+            }
+          </label>
+
+          <label>
+            Outras despesas
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="others"
+              [disabled]="readOnly()"
+              [value]="others()"
+              (input)="updateAmount('others', $event)"
+            />
+            @if (fieldError('others')) {
+              <span class="field-error" data-field-error="others">{{ fieldError('others') }}</span>
+            }
+          </label>
+
+          <label>
+            Desconto
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="discount"
+              [disabled]="readOnly()"
+              [value]="discount()"
+              (input)="updateAmount('discount', $event)"
+            />
+            @if (fieldError('discount')) {
+              <span class="field-error" data-field-error="discount">{{ fieldError('discount') }}</span>
+            }
+          </label>
+
+          <label>
+            Isenção
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="exemption"
+              [disabled]="readOnly()"
+              [value]="exemption()"
+              (input)="updateAmount('exemption', $event)"
+            />
+            @if (fieldError('exemption')) {
+              <span class="field-error" data-field-error="exemption">{{ fieldError('exemption') }}</span>
+            }
+          </label>
+
+          <label>
+            ICMS
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="icms"
+              [disabled]="readOnly()"
+              [value]="icms()"
+              (input)="updateAmount('icms', $event)"
+            />
+            @if (fieldError('icms')) {
+              <span class="field-error" data-field-error="icms">{{ fieldError('icms') }}</span>
+            }
+          </label>
+
+          <label>
+            IPI
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="ipi"
+              [disabled]="readOnly()"
+              [value]="ipi()"
+              (input)="updateAmount('ipi', $event)"
+            />
+            @if (fieldError('ipi')) {
+              <span class="field-error" data-field-error="ipi">{{ fieldError('ipi') }}</span>
+            }
+          </label>
+
+          <label>
+            ICMS retido
+            <input
+              type="text"
+              inputmode="decimal"
+              data-amount="icmsWithheld"
+              [disabled]="readOnly()"
+              [value]="icmsWithheld()"
+              (input)="updateAmount('icmsWithheld', $event)"
+            />
+            @if (fieldError('icmsWithheld')) {
+              <span class="field-error" data-field-error="icmsWithheld">{{
+                fieldError('icmsWithheld')
+              }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-section-title">ITENS DA COMPRA</p>
+        <div class="item-toolbar">
+          <div class="item-search">
+            <input
+              id="purchase-form-product-search"
+              type="search"
+              maxlength="100"
+              autocomplete="off"
+              aria-label="Buscar produto por código ou nome"
+              placeholder="Buscar produto por código ou nome"
+              [value]="productSearch()"
+              (input)="updateProductSearch($event)"
+              (keydown.enter)="$event.preventDefault(); searchProducts($event)"
+            />
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="search-products"
+              [disabled]="searchingProducts()"
+              (click)="searchProducts($event)"
+            >
+              {{ searchingProducts() ? 'Buscando...' : 'Buscar produtos' }}
+            </button>
+          </div>
+          @if (!readOnly()) {
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="add-item"
+              (click)="addItem()"
+            >
+              Adicionar item
+            </button>
+          }
+        </div>
+
+        <datalist id="purchase-units">
+          @for (unit of units(); track unit.sigla) {
+            <option [value]="unit.sigla">{{ unit.description ?? unit.sigla }}</option>
+          }
+        </datalist>
+
+        @if (rows().length === 0) {
+          <p class="form-note" data-items="empty">
+            Nenhum item incluído. Use "Adicionar item" para compor a compra.
+          </p>
+        } @else {
+          <div class="purchase-items-wrap">
+            <table class="purchase-items-table">
+              <thead>
+                <tr>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Un.</th>
+                  <th scope="col" class="numeric">Qtd.</th>
+                  <th scope="col" class="numeric">Relação</th>
+                  <th scope="col" class="numeric">Valor unit.</th>
+                  <th scope="col" class="numeric">Custo unit.</th>
+                  <th scope="col" class="numeric">Total</th>
+                  <th scope="col">Estoque</th>
+                  <th scope="col">CFOP</th>
+                  <th scope="col">EAN</th>
+                  <th scope="col">NCM</th>
+                  <th scope="col">CEST</th>
+                  <th scope="col" class="numeric">Novo preço venda</th>
+                  @if (!readOnly()) {
+                    <th scope="col" class="actions-heading">Ações</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.key) {
+                  <tr [attr.data-item-row]="row.key">
+                    <td>
+                      <select
+                        class="item-select"
+                        [attr.aria-label]="'Produto do item ' + row.key"
+                        [attr.data-item-product]="row.key"
+                        [disabled]="readOnly()"
+                        (change)="updateRowField(row, 'productId', $event)"
+                      >
+                        @for (choice of productChoices(row); track choice.id) {
+                          <option [value]="choice.id" [selected]="choice.id === row.productId">
+                            {{ choice.label }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="item-input item-input-wide"
+                        [attr.maxlength]="descriptionMaxLength"
+                        [attr.aria-label]="'Descrição do item ' + row.key"
+                        [attr.data-item-description]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.description"
+                        (input)="updateRowField(row, 'description', $event)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="item-input item-input-unit"
+                        list="purchase-units"
+                        [attr.maxlength]="unitMaxLength"
+                        [attr.aria-label]="'Unidade do item ' + row.key"
+                        [attr.data-item-unit]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.unit"
+                        (input)="updateRowField(row, 'unit', $event)"
+                      />
+                    </td>
+                    <td class="numeric">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        class="item-input item-input-number"
+                        [attr.aria-label]="'Quantidade do item ' + row.key"
+                        [attr.data-item-quantity]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.quantity"
+                        (input)="updateRowField(row, 'quantity', $event)"
+                      />
+                    </td>
+                    <td class="numeric">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        class="item-input item-input-number"
+                        [attr.aria-label]="'Relação de compra do item ' + row.key"
+                        [attr.data-item-relation]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.relation"
+                        (input)="updateRowField(row, 'relation', $event)"
+                      />
+                    </td>
+                    <td class="numeric">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        class="item-input item-input-number"
+                        [attr.aria-label]="'Valor unitário do item ' + row.key"
+                        [attr.data-item-unit-price]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.unitPrice"
+                        (input)="updateRowField(row, 'unitPrice', $event)"
+                      />
+                    </td>
+                    <td class="numeric computed-cell" [attr.data-item-cost]="row.key">
+                      {{ rowCost(row) }}
+                    </td>
+                    <td class="numeric computed-cell" [attr.data-item-total]="row.key">
+                      {{ rowTotal(row) }}
+                    </td>
+                    <td>
+                      <select
+                        class="item-select"
+                        [attr.aria-label]="'Estoque do item ' + row.key"
+                        [attr.data-item-stock]="row.key"
+                        [disabled]="readOnly()"
+                        (change)="updateRowField(row, 'stockId', $event)"
+                      >
+                        <option value="" [selected]="row.stockId === ''">Sem estoque</option>
+                        @for (stock of stocks(); track stock.id) {
+                          <option [value]="stock.id" [selected]="stock.id === row.stockId">
+                            {{ stock.description }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        inputmode="numeric"
+                        class="item-input item-input-short"
+                        [attr.aria-label]="'CFOP do item ' + row.key"
+                        [attr.data-item-cfop]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.cfop"
+                        (input)="updateRowField(row, 'cfop', $event)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="item-input item-input-short"
+                        [attr.maxlength]="eanMaxLength"
+                        [attr.aria-label]="'Código de barras do item ' + row.key"
+                        [attr.data-item-ean]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.ean"
+                        (input)="updateRowField(row, 'ean', $event)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="item-input item-input-short"
+                        [attr.maxlength]="ncmMaxLength"
+                        [attr.aria-label]="'NCM do item ' + row.key"
+                        [attr.data-item-ncm]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.ncm"
+                        (input)="updateRowField(row, 'ncm', $event)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="item-input item-input-short"
+                        [attr.maxlength]="cestMaxLength"
+                        [attr.aria-label]="'CEST do item ' + row.key"
+                        [attr.data-item-cest]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.cest"
+                        (input)="updateRowField(row, 'cest', $event)"
+                      />
+                    </td>
+                    <td class="numeric">
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        class="item-input item-input-number"
+                        [attr.aria-label]="'Novo preço de venda do item ' + row.key"
+                        [attr.data-item-new-price]="row.key"
+                        [disabled]="readOnly()"
+                        [value]="row.newSalePrice"
+                        (input)="updateRowField(row, 'newSalePrice', $event)"
+                      />
+                    </td>
+                    @if (!readOnly()) {
+                      <td class="actions-cell">
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          [attr.aria-label]="'Remover item ' + row.key"
+                          [attr.data-item-remove]="row.key"
+                          (click)="removeItem(row)"
+                        >
+                          Remover
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (itemsError()) {
+          <p class="form-error" role="alert" data-items="error">{{ itemsError() }}</p>
+        }
+
+        <p class="form-note purchase-totals" data-purchase-totals>
+          Total dos produtos: R$ {{ formatPrice(totalProducts()) }}
+          <span aria-hidden="true">·</span>
+          Total da compra: R$ {{ formatPrice(total()) }}
+        </p>
+
+        <label class="purchase-observation">
+          Observação
+          <textarea
+            id="purchase-form-observation"
+            rows="2"
+            [attr.maxlength]="observationMaxLength"
+            [disabled]="readOnly()"
+            [value]="observation()"
+            [attr.aria-invalid]="fieldError('observation') ? 'true' : null"
+            (input)="updateObservation($event)"
+          ></textarea>
+          @if (fieldError('observation')) {
+            <span class="field-error" data-field-error="observation">{{
+              fieldError('observation')
+            }}</span>
+          }
+        </label>
+
+        <p class="form-note">
+          O total da compra é calculado como produtos + ICMS + IPI + frete + seguro + outras
+          despesas − (isenção + desconto + ICMS retido). Ao efetivar a compra, os itens dão entrada
+          no estoque escolhido e atualizam custo médio, último valor de compra e preço de venda.
+        </p>
+
+        <div class="form-actions">
+          @if (!readOnly()) {
+            <button type="submit" class="primary-button" [disabled]="saving()">
+              {{ saving() ? 'Salvando...' : 'Salvar' }}
+            </button>
+          }
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            {{ readOnly() ? 'Fechar' : 'Cancelar' }}
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

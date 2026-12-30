@@ -1,0 +1,359 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog supplier-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="supplier-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do fornecedor" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="supplier-form-title">{{ isEdit() ? 'Editar fornecedor' : 'Novo fornecedor' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando fornecedor...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-tabs" role="tablist" aria-label="Seções do fornecedor">
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="identity"
+            [class.active]="activeTab() === 'identity'"
+            [attr.aria-selected]="activeTab() === 'identity'"
+            (click)="selectTab('identity')"
+          >
+            Identificação
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="address"
+            [class.active]="activeTab() === 'address'"
+            [attr.aria-selected]="activeTab() === 'address'"
+            (click)="selectTab('address')"
+          >
+            Endereço
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="contacts"
+            [class.active]="activeTab() === 'contacts'"
+            [attr.aria-selected]="activeTab() === 'contacts'"
+            (click)="selectTab('contacts')"
+          >
+            Contatos
+          </button>
+        </div>
+
+        @if (activeTab() === 'identity') {
+          <div role="tabpanel" data-panel="identity" aria-label="Identificação">
+            <div class="form-grid supplier-grid">
+              <label class="span-2">
+                Razão social
+                <input
+                  id="supplier-form-corporate-name"
+                  type="text"
+                  maxlength="70"
+                  autocomplete="off"
+                  [value]="form().corporateName"
+                  [attr.aria-invalid]="fieldError('corporateName') ? 'true' : null"
+                  (input)="updateField('corporateName', $event)"
+                />
+                @if (fieldError('corporateName')) {
+                  <span class="field-error" data-field-error="corporateName">{{
+                    fieldError('corporateName')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Tipo de pessoa
+                <select [value]="form().type" (change)="updateField('type', $event)">
+                  <option value="J">Jurídica</option>
+                  <option value="F">Física</option>
+                </select>
+              </label>
+
+              <label class="span-2">
+                Nome fantasia
+                <input
+                  type="text"
+                  maxlength="70"
+                  autocomplete="off"
+                  [value]="form().tradeName"
+                  (input)="updateField('tradeName', $event)"
+                />
+                @if (fieldError('tradeName')) {
+                  <span class="field-error" data-field-error="tradeName">{{
+                    fieldError('tradeName')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                CPF/CNPJ
+                <input
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().document"
+                  (input)="updateField('document', $event)"
+                />
+                @if (fieldError('document')) {
+                  <span class="field-error" data-field-error="document">{{
+                    fieldError('document')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Inscrição estadual
+                <input
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().stateRegistration"
+                  (input)="updateField('stateRegistration', $event)"
+                />
+                @if (fieldError('stateRegistration')) {
+                  <span class="field-error" data-field-error="stateRegistration">{{
+                    fieldError('stateRegistration')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Tipo fiscal
+                <select [value]="form().taxType" (change)="updateField('taxType', $event)">
+                  @for (item of taxTypes; track item.value) {
+                    <option [value]="item.value">{{ item.label }}</option>
+                  }
+                </select>
+                @if (fieldError('taxType')) {
+                  <span class="field-error" data-field-error="taxType">{{
+                    fieldError('taxType')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Situação
+                <select [value]="form().status" (change)="updateField('status', $event)">
+                  <option value="1">Ativo</option>
+                  <option value="0">Inativo</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        }
+
+        @if (activeTab() === 'address') {
+          <div role="tabpanel" data-panel="address" aria-label="Endereço">
+            <div class="form-grid supplier-grid">
+              <label class="span-2">
+                Endereço
+                <input
+                  id="supplier-form-street"
+                  type="text"
+                  maxlength="90"
+                  autocomplete="off"
+                  [value]="form().street"
+                  [attr.aria-invalid]="fieldError('address.street') ? 'true' : null"
+                  (input)="updateField('street', $event)"
+                />
+                @if (isEdit()) {
+                  <span class="form-note">Deixe em branco para manter o endereço atual.</span>
+                }
+                @if (fieldError('address.street')) {
+                  <span class="field-error" data-field-error="address.street">{{
+                    fieldError('address.street')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Número
+                <input
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().number"
+                  (input)="updateField('number', $event)"
+                />
+                @if (fieldError('address.number')) {
+                  <span class="field-error" data-field-error="address.number">{{
+                    fieldError('address.number')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Complemento
+                <input
+                  type="text"
+                  maxlength="40"
+                  autocomplete="off"
+                  [value]="form().complement"
+                  (input)="updateField('complement', $event)"
+                />
+              </label>
+
+              <label>
+                Bairro
+                <input
+                  type="text"
+                  maxlength="75"
+                  autocomplete="off"
+                  [value]="form().district"
+                  (input)="updateField('district', $event)"
+                />
+              </label>
+
+              <label>
+                CEP
+                <input
+                  type="text"
+                  maxlength="9"
+                  autocomplete="off"
+                  [value]="form().zipCode"
+                  (input)="updateField('zipCode', $event)"
+                />
+              </label>
+
+              <label>
+                Cidade
+                <input
+                  type="text"
+                  maxlength="65"
+                  autocomplete="off"
+                  [value]="form().city"
+                  (input)="updateField('city', $event)"
+                />
+              </label>
+
+              <label>
+                UF
+                <input
+                  type="text"
+                  maxlength="2"
+                  autocomplete="off"
+                  [value]="form().state"
+                  (input)="updateField('state', $event)"
+                />
+              </label>
+
+              <label>
+                País
+                <input
+                  type="text"
+                  maxlength="30"
+                  autocomplete="off"
+                  [value]="form().country"
+                  (input)="updateField('country', $event)"
+                />
+              </label>
+            </div>
+          </div>
+        }
+
+        @if (activeTab() === 'contacts') {
+          <div role="tabpanel" data-panel="contacts" aria-label="Contatos">
+            @if (form().contacts.length === 0) {
+              <p class="form-note" data-contacts="empty">Nenhum contato cadastrado.</p>
+            } @else {
+              <ul class="contact-list">
+                @for (contact of form().contacts; track $index) {
+                  <li class="contact-row" [attr.data-contact-row]="$index">
+                    <label>
+                      Tipo
+                      <select
+                        [value]="contact.type"
+                        (change)="updateContact($index, 'type', $event)"
+                      >
+                        @for (item of contactTypes; track item.value) {
+                          <option [value]="item.value">{{ item.label }}</option>
+                        }
+                      </select>
+                    </label>
+
+                    <label>
+                      Descrição
+                      <input
+                        type="text"
+                        maxlength="100"
+                        autocomplete="off"
+                        [value]="contact.description1"
+                        (input)="updateContact($index, 'description1', $event)"
+                      />
+                    </label>
+
+                    <label>
+                      Complemento
+                      <input
+                        type="text"
+                        maxlength="100"
+                        autocomplete="off"
+                        [value]="contact.description2"
+                        (input)="updateContact($index, 'description2', $event)"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      class="danger-button"
+                      [attr.data-remove-contact]="$index"
+                      (click)="removeContact($index)"
+                    >
+                      Remover
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <button
+              type="button"
+              class="contact-add"
+              data-action="add-contact"
+              (click)="addContact()"
+            >
+              Adicionar contato
+            </button>
+          </div>
+        }
+
+        <p class="form-note">
+          O endereço é obrigatório no cadastro de fornecedores. Contatos são substituídos em bloco
+          ao salvar.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

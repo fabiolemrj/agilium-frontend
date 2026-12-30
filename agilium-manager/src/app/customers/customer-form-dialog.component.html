@@ -1,0 +1,382 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="customer-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do cliente" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="customer-form-title">{{ isEdit() ? 'Editar cliente' : 'Novo cliente' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando cliente...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <p class="form-section-title">IDENTIFICAÇÃO</p>
+        <div class="form-grid">
+          <label class="wide-field">
+            Nome
+            <input
+              id="customer-form-name"
+              type="text"
+              maxlength="70"
+              autocomplete="off"
+              [value]="form().name"
+              [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+              (input)="updateField('name', $event)"
+            />
+            @if (fieldError('name')) {
+              <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo de pessoa
+            <select
+              [value]="form().type"
+              [disabled]="isEdit()"
+              (change)="updateField('type', $event)"
+            >
+              <option value="F">Física</option>
+              <option value="J">Jurídica</option>
+            </select>
+            @if (isEdit()) {
+              <span class="form-note">O tipo de pessoa não pode ser alterado.</span>
+            }
+          </label>
+
+          <label>
+            Situação
+            <select [value]="form().status" (change)="updateField('status', $event)">
+              <option value="1">Ativo</option>
+              <option value="0">Inativo</option>
+            </select>
+          </label>
+
+          <label>
+            Publicidade por e-mail
+            <select [value]="form().publicEmail" (change)="updateField('publicEmail', $event)">
+              <option value="0">Não</option>
+              <option value="1">Sim</option>
+            </select>
+          </label>
+
+          <label>
+            Publicidade por SMS
+            <select [value]="form().publicSms" (change)="updateField('publicSms', $event)">
+              <option value="0">Não</option>
+              <option value="1">Sim</option>
+            </select>
+          </label>
+        </div>
+
+        @if (form().type === 'J') {
+          <p class="form-section-title">PESSOA JURÍDICA</p>
+          <div class="form-grid">
+            <label class="wide-field">
+              Razão social
+              <input
+                type="text"
+                maxlength="70"
+                autocomplete="off"
+                [value]="form().corporateName"
+                (input)="updateField('corporateName', $event)"
+              />
+              @if (fieldError('corporateName')) {
+                <span class="field-error" data-field-error="corporateName">{{
+                  fieldError('corporateName')
+                }}</span>
+              }
+            </label>
+
+            <label>
+              CNPJ
+              <input
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+                [value]="form().cnpj"
+                (input)="updateField('cnpj', $event)"
+              />
+              @if (fieldError('cnpj')) {
+                <span class="field-error" data-field-error="cnpj">{{ fieldError('cnpj') }}</span>
+              }
+            </label>
+
+            <label>
+              Inscrição estadual
+              <input
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+                [value]="form().stateRegistration"
+                (input)="updateField('stateRegistration', $event)"
+              />
+              @if (fieldError('stateRegistration')) {
+                <span class="field-error" data-field-error="stateRegistration">{{
+                  fieldError('stateRegistration')
+                }}</span>
+              }
+            </label>
+          </div>
+        } @else {
+          <p class="form-section-title">PESSOA FÍSICA</p>
+          <div class="form-grid">
+            <label>
+              CPF
+              <input
+                type="text"
+                maxlength="15"
+                autocomplete="off"
+                [value]="form().cpf"
+                (input)="updateField('cpf', $event)"
+              />
+              @if (fieldError('cpf')) {
+                <span class="field-error" data-field-error="cpf">{{ fieldError('cpf') }}</span>
+              }
+            </label>
+
+            <label>
+              RG
+              <input
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+                [value]="form().rg"
+                (input)="updateField('rg', $event)"
+              />
+              @if (fieldError('rg')) {
+                <span class="field-error" data-field-error="rg">{{ fieldError('rg') }}</span>
+              }
+            </label>
+
+            <label>
+              Data de nascimento
+              <input
+                type="date"
+                [value]="form().birthDate"
+                (input)="updateField('birthDate', $event)"
+              />
+              @if (fieldError('birthDate')) {
+                <span class="field-error" data-field-error="birthDate">{{
+                  fieldError('birthDate')
+                }}</span>
+              }
+            </label>
+          </div>
+        }
+
+        <p class="form-section-title">ENDEREÇO PRINCIPAL</p>
+        <div class="form-grid">
+          <label class="wide-field">
+            Endereço
+            <input
+              type="text"
+              maxlength="90"
+              autocomplete="off"
+              [value]="form().street"
+              (input)="updateField('street', $event)"
+            />
+            @if (isEdit()) {
+              <span class="form-note">Deixe em branco para manter o endereço atual.</span>
+            }
+            @if (fieldError('address.street')) {
+              <span class="field-error" data-field-error="address.street">{{
+                fieldError('address.street')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Número
+            <input
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().number"
+              (input)="updateField('number', $event)"
+            />
+            @if (fieldError('address.number')) {
+              <span class="field-error" data-field-error="address.number">{{
+                fieldError('address.number')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Complemento
+            <input
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              [value]="form().complement"
+              (input)="updateField('complement', $event)"
+            />
+          </label>
+
+          <label>
+            Bairro
+            <input
+              type="text"
+              maxlength="75"
+              autocomplete="off"
+              [value]="form().district"
+              (input)="updateField('district', $event)"
+            />
+          </label>
+
+          <label>
+            CEP
+            <input
+              type="text"
+              maxlength="9"
+              autocomplete="off"
+              [value]="form().zipCode"
+              (input)="updateField('zipCode', $event)"
+            />
+            @if (fieldError('address.zipCode')) {
+              <span class="field-error" data-field-error="address.zipCode">{{
+                fieldError('address.zipCode')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Cidade
+            <input
+              type="text"
+              maxlength="65"
+              autocomplete="off"
+              [value]="form().city"
+              (input)="updateField('city', $event)"
+            />
+            @if (fieldError('address.city')) {
+              <span class="field-error" data-field-error="address.city">{{
+                fieldError('address.city')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            UF
+            <input
+              type="text"
+              maxlength="2"
+              autocomplete="off"
+              [value]="form().state"
+              (input)="updateField('state', $event)"
+            />
+            @if (fieldError('address.state')) {
+              <span class="field-error" data-field-error="address.state">{{
+                fieldError('address.state')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            País
+            <input
+              type="text"
+              maxlength="30"
+              autocomplete="off"
+              [value]="form().country"
+              (input)="updateField('country', $event)"
+            />
+            @if (fieldError('address.country')) {
+              <span class="field-error" data-field-error="address.country">{{
+                fieldError('address.country')
+              }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-section-title">CONTATOS</p>
+        @if (form().contacts.length === 0) {
+          <p class="form-note" data-contacts="empty">Nenhum contato cadastrado.</p>
+        } @else {
+          <ul class="contact-list">
+            @for (contact of form().contacts; track $index) {
+              <li class="contact-row" [attr.data-contact-row]="$index">
+                <label>
+                  Tipo
+                  <select
+                    [value]="contact.type"
+                    (change)="updateContact($index, 'type', $event)"
+                  >
+                    @for (item of contactTypes; track item.value) {
+                      <option [value]="item.value">{{ item.label }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label>
+                  Descrição
+                  <input
+                    type="text"
+                    maxlength="100"
+                    autocomplete="off"
+                    [value]="contact.description1"
+                    (input)="updateContact($index, 'description1', $event)"
+                  />
+                </label>
+
+                <label>
+                  Complemento
+                  <input
+                    type="text"
+                    maxlength="100"
+                    autocomplete="off"
+                    [value]="contact.description2"
+                    (input)="updateContact($index, 'description2', $event)"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  class="danger-button"
+                  [attr.data-remove-contact]="$index"
+                  (click)="removeContact($index)"
+                >
+                  Remover
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        <button type="button" class="contact-add" data-action="add-contact" (click)="addContact()">
+          Adicionar contato
+        </button>
+
+        <p class="form-note">
+          Contatos são substituídos em bloco ao salvar. E-mails (tipo E-mail) passam pela validação
+          do legado.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

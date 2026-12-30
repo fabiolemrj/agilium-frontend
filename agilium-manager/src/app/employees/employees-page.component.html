@@ -1,0 +1,182 @@
+<section class="page employees-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Funcionários</h1>
+      <p class="page-description">
+        Equipe da empresa, turnos, dados pessoais, endereço e vínculo com o usuário de acesso.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-action" data-action="new-employee" (click)="openCreate()">
+          Novo funcionário
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="employee-search">Buscar por nome, código, CPF ou código RFID</label>
+      <div class="search-controls">
+        <input
+          id="employee-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="employee-status-filter">Situação</label>
+      <select
+        id="employee-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Ativos</option>
+        <option value="0">Inativos</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando funcionários...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar funcionários.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os funcionários. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum funcionário encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="employees-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Nome</th>
+              <th scope="col">CPF</th>
+              <th scope="col">Código RFID</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Turno</th>
+              <th scope="col">Usuário</th>
+              <th scope="col">Perfil (C.A)</th>
+              <th scope="col">Empresa</th>
+              @if (canManage()) {
+                <th scope="col" class="actions-heading">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (employee of employees(); track employee.employeeId) {
+              <tr [attr.data-employee-row]="employee.employeeId">
+                <td class="code">{{ employee.code }}</td>
+                <td class="wrap-cell">{{ employee.name }}</td>
+                <td>{{ employee.document || '—' }}</td>
+                <td>{{ employee.rfidCode || '—' }}</td>
+                <td>
+                  <span class="status" [class.status-active]="employee.status === 1">
+                    {{ statusLabel(employee.status) }}
+                  </span>
+                </td>
+                <td>{{ shiftLabel(employee.shift) }}</td>
+                <td>{{ employee.userName || '—' }}</td>
+                <td>{{ employee.profileName || '—' }}</td>
+                <td>{{ employee.companyName || '—' }}</td>
+                @if (canManage()) {
+                  <td class="actions-cell">
+                    <div class="row-actions">
+                      @if (canUpdate()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-edit-employee]="employee.employeeId"
+                          (click)="openEdit(employee)"
+                        >
+                          Editar
+                        </button>
+                      }
+                      @if (canDelete()) {
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          [disabled]="deletingId() === employee.employeeId"
+                          [attr.data-delete-employee]="employee.employeeId"
+                          (click)="deleteEmployee(employee)"
+                        >
+                          Excluir
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de funcionários">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'funcionário' : 'funcionários' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-employee-form-dialog
+      [employeeId]="target.employeeId"
+      (saved)="onEmployeeSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+</section>

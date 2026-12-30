@@ -1,0 +1,144 @@
+.modal-dialog.subgroup-dialog {
+  width: min(100%, 720px);
+}
+
+.subgroup-subtitle {
+  margin: 0 0 12px;
+  color: #52636d;
+  font-size: 0.82rem;
+}
+
+.subgroup-message {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #cfe6de;
+  border-radius: 9px;
+  background: #f2faf7;
+  color: #1f6b56;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.subgroup-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px auto;
+  gap: 10px 12px;
+  align-items: end;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #f8fbfa;
+}
+
+.subgroup-form label {
+  display: grid;
+  gap: 6px;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.subgroup-form input,
+.subgroup-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.subgroup-form-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.subgroup-form .form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.subgroup-empty {
+  margin: 0;
+  padding: 22px;
+  color: #6e7e86;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.subgroup-table-wrap {
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.subgroup-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26363e;
+  font-size: 0.8rem;
+}
+
+.subgroup-table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  background: #f2f7f6;
+  color: #52636d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.subgroup-table-wrap td {
+  padding: 8px 10px;
+  border-top: 1px solid #eef3f4;
+  vertical-align: middle;
+}
+
+.subgroup-table-wrap .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-active {
+  background: #e6f4ef;
+  color: #1f6b56;
+}
+
+.status-inactive {
+  background: #f4f6f7;
+  color: #6e7e86;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 560px) {
+  .subgroup-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

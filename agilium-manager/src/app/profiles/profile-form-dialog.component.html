@@ -1,0 +1,57 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="profile-form-title"
+    tabindex="-1"
+  >
+    <form class="profile-form" aria-label="Dados do perfil" novalidate (submit)="submit($event)">
+      <header class="profile-form-heading">
+        <h2 id="profile-form-title">{{ title() }}</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar formulário"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (formError()) {
+        <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+      }
+
+      <label class="profile-field">
+        Nome do perfil
+        <input
+          #descriptionInput
+          id="profile-form-description"
+          type="text"
+          maxlength="50"
+          autocomplete="off"
+          [value]="description()"
+          [attr.aria-invalid]="fieldError() ? 'true' : null"
+          [attr.aria-describedby]="fieldError() ? 'profile-form-description-error' : null"
+          (input)="updateDescription($event)"
+        />
+        @if (fieldError()) {
+          <span class="field-error" id="profile-form-description-error" data-field-error="description">
+            {{ fieldError() }}
+          </span>
+        }
+      </label>
+
+      <div class="profile-form-actions">
+        <button type="submit" class="primary-button" [disabled]="saving()">
+          {{ saving() ? 'Salvando...' : 'Salvar' }}
+        </button>
+        <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

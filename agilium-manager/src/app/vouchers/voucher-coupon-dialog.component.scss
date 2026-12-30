@@ -1,0 +1,73 @@
+.coupon-dialog {
+  width: min(100%, 460px);
+}
+
+.coupon-shell {
+  padding: 20px 22px 22px;
+  border: 1px solid #dce8e7;
+  border-radius: 16px;
+  background: #f7fbfa;
+}
+
+.coupon {
+  padding: 16px 18px;
+  border: 1px dashed #b9c9c8;
+  border-radius: 12px;
+  background: #fff;
+  color: #26363e;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.86rem;
+}
+
+.coupon-company {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+
+.coupon-company strong {
+  font-size: 0.95rem;
+}
+
+.coupon-divider {
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px dashed #b9c9c8;
+}
+
+.coupon-title {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.coupon-data {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.coupon-data dt {
+  font-weight: 700;
+}
+
+.coupon-data dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.coupon-value {
+  margin: 12px 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.coupon-barcode {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.18em;
+  text-align: center;
+}

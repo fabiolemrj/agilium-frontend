@@ -1,0 +1,216 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loss-form-title"
+    tabindex="-1"
+  >
+    <form
+      class="form-shell"
+      aria-label="Dados da perda ou sobra"
+      novalidate
+      (submit)="submit($event)"
+    >
+      <header class="form-heading">
+        <h2 id="loss-form-title">{{ isEdit() ? 'Editar perda / sobra' : 'Nova perda / sobra' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando lançamento...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-grid">
+          <label>
+            Movimento
+            <select
+              id="loss-form-movement"
+              [disabled]="isEdit()"
+              [attr.aria-invalid]="fieldError('movement') ? 'true' : null"
+              (change)="updateField('movement', $event)"
+            >
+              @for (movement of movements; track movement.value) {
+                <option
+                  [value]="movement.value"
+                  [selected]="form().movement === movement.value.toString()"
+                >
+                  {{ movement.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('movement')) {
+              <span class="field-error" data-field-error="movement">{{
+                fieldError('movement')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Motivo da Perda / Sobra
+            <select
+              id="loss-form-reason"
+              [attr.aria-invalid]="fieldError('reason') ? 'true' : null"
+              (change)="updateField('reason', $event)"
+            >
+              @for (reason of reasons; track reason.value) {
+                <option
+                  [value]="reason.value"
+                  [selected]="form().reason === reason.value.toString()"
+                >
+                  {{ reason.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('reason')) {
+              <span class="field-error" data-field-error="reason">{{ fieldError('reason') }}</span>
+            }
+          </label>
+
+          <label>
+            Estoque
+            <select
+              id="loss-form-stock"
+              [disabled]="isEdit()"
+              [attr.aria-invalid]="fieldError('stockId') ? 'true' : null"
+              (change)="updateField('stockId', $event)"
+            >
+              <option value="" [selected]="form().stockId === ''">Selecione...</option>
+              @for (stock of stocks(); track stock.stockId) {
+                <option [value]="stock.stockId" [selected]="form().stockId === stock.stockId">
+                  {{ stock.description }}
+                </option>
+              }
+            </select>
+            @if (fieldError('stockId')) {
+              <span class="field-error" data-field-error="stockId">{{ fieldError('stockId') }}</span>
+            }
+          </label>
+
+          <label>
+            Quantidade
+            <input
+              id="loss-form-quantity"
+              type="number"
+              min="0.001"
+              max="9999999.999"
+              step="0.001"
+              inputmode="decimal"
+              autocomplete="off"
+              [disabled]="isEdit()"
+              [value]="form().quantity"
+              [attr.aria-invalid]="fieldError('quantity') ? 'true' : null"
+              (input)="updateField('quantity', $event)"
+            />
+            <span class="field-hint" data-field="unit">Unidade: {{ unit() }}</span>
+            @if (fieldError('quantity')) {
+              <span class="field-error" data-field-error="quantity">{{
+                fieldError('quantity')
+              }}</span>
+            }
+          </label>
+
+          <label class="wide-field">
+            Produto
+            @if (!isEdit()) {
+              <div class="product-lookup">
+                <input
+                  id="loss-form-product-search"
+                  type="search"
+                  maxlength="100"
+                  autocomplete="off"
+                  placeholder="Nome ou código do produto"
+                  [value]="productSearch()"
+                  (input)="updateProductSearch($event)"
+                />
+                <button
+                  type="button"
+                  class="secondary-button"
+                  data-action="search-products"
+                  [disabled]="searchingProducts()"
+                  (click)="submitProductSearch($event)"
+                >
+                  {{ searchingProducts() ? 'Buscando...' : 'Buscar' }}
+                </button>
+              </div>
+            }
+            <select
+              id="loss-form-product"
+              [disabled]="isEdit()"
+              [attr.aria-invalid]="fieldError('productId') ? 'true' : null"
+              (change)="updateField('productId', $event)"
+            >
+              <option value="" [selected]="form().productId === ''">Selecione o produto</option>
+              @for (product of products(); track product.productId) {
+                <option
+                  [value]="product.productId"
+                  [selected]="form().productId === product.productId"
+                >
+                  {{ productLabel(product) }}
+                </option>
+              }
+            </select>
+            @if (!isEdit() && products().length >= productOptionLimit) {
+              <span class="field-hint">
+                Exibindo até {{ productOptionLimit }} produtos. Refine a busca pelo nome ou código.
+              </span>
+            }
+            @if (fieldError('productId')) {
+              <span class="field-error" data-field-error="productId">{{
+                fieldError('productId')
+              }}</span>
+            }
+          </label>
+
+          <label class="wide-field">
+            Observações
+            <textarea
+              id="loss-form-observation"
+              rows="3"
+              [attr.maxlength]="observationMaxLength"
+              [value]="form().observation"
+              [attr.aria-invalid]="fieldError('observation') ? 'true' : null"
+              (input)="updateField('observation', $event)"
+            ></textarea>
+            @if (fieldError('observation')) {
+              <span class="field-error" data-field-error="observation">{{
+                fieldError('observation')
+              }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-note">
+          @if (isEdit()) {
+            Na edição, somente o motivo e as observações podem ser alterados; estoque, produto,
+            movimento e quantidade permanecem fixos após o lançamento no estoque.
+          } @else {
+            A Perda dá baixa e a Sobra dá entrada no estoque do produto, gerando histórico com o
+            código do lançamento, o motivo e as observações. Produtos COMBO ou COMPOSTO não podem
+            ser lançados.
+          }
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

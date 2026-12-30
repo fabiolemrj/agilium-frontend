@@ -1,0 +1,191 @@
+<section class="page product-groups-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Grupos de produtos</h1>
+      <p class="page-description">
+        Grupos e subgrupos usados para classificar os produtos do catálogo.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-action" data-action="new-group" (click)="openCreate()">
+          Novo grupo
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="group-search">Buscar por nome ou código do grupo</label>
+      <div class="search-controls">
+        <input
+          id="group-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="group-status-filter">Situação</label>
+      <select id="group-status-filter" [value]="statusFilter()" (change)="updateStatusFilter($event)">
+        <option value="all">Todos</option>
+        <option value="1">Ativo</option>
+        <option value="0">Inativo</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando grupos...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar grupos de produtos.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os grupos de produtos. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum grupo encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="groups-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Nome</th>
+              <th scope="col">Situação</th>
+              <th scope="col" class="numeric">Produtos</th>
+              <th scope="col" class="actions-heading">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of groups(); track group.id) {
+              <tr [attr.data-group-row]="group.id">
+                <td class="code">{{ group.code }}</td>
+                <td class="wrap-cell">{{ group.name }}</td>
+                <td>
+                  <span
+                    class="status"
+                    [class.status-active]="group.status === 1"
+                    [class.status-inactive]="group.status !== 1"
+                  >
+                    {{ statusLabel(group.status) }}
+                  </span>
+                </td>
+                <td class="numeric">{{ group.productCount }}</td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [attr.data-edit-group]="group.id"
+                        (click)="openEdit(group)"
+                      >
+                        Editar
+                      </button>
+                    }
+                    @if (canDelete()) {
+                      <button
+                        type="button"
+                        class="row-button danger"
+                        [disabled]="deletingId() === group.id"
+                        [attr.data-delete-group]="group.id"
+                        (click)="deleteGroup(group)"
+                      >
+                        Excluir
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="row-button actions-trigger"
+                      [attr.title]="'Subgrupos do grupo: ' + group.code"
+                      [attr.aria-label]="'Subgrupos do grupo ' + group.code"
+                      [attr.data-group-subgroups]="group.id"
+                      (click)="openSubGroups(group)"
+                    >
+                      <svg class="actions-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <circle cx="8" cy="3" r="1.4" />
+                        <circle cx="8" cy="8" r="1.4" />
+                        <circle cx="8" cy="13" r="1.4" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de grupos de produtos">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'grupo' : 'grupos' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-product-group-form-dialog
+      [groupId]="target.groupId"
+      (saved)="onGroupSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  @if (subgroupsTarget(); as target) {
+    <app-product-subgroups-dialog
+      [groupId]="target.groupId"
+      [groupLabel]="target.label"
+      (changed)="onSubGroupsChanged()"
+      (cancelled)="closeSubGroups()"
+    />
+  }
+</section>

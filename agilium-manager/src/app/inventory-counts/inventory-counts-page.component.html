@@ -1,0 +1,237 @@
+<section class="page inventory-counts-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OPERAÇÕES</p>
+      <h1>Inventário</h1>
+      <p class="page-description">
+        Inventário de estoque com contagem, análise dos itens, conclusão e acerto de saldo
+        (perda/sobra), reproduzindo o processo legado.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="new-inventory-count"
+          (click)="openCreate()"
+        >
+          Novo inventário
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="inventory-count-search">Buscar por código, descrição, estoque ou data</label>
+      <div class="search-controls">
+        <input
+          id="inventory-count-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="inventory-count-status-filter">Situação</label>
+      <select
+        id="inventory-count-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Abertos</option>
+        <option value="2">Em Execução</option>
+        <option value="3">Concluídos</option>
+        <option value="0">Cancelados</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando inventários...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar inventários.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os inventários. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum inventário encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="inventory-counts-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Data</th>
+              <th scope="col">Estoque</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Tipo</th>
+              <th scope="col" class="numeric">Itens</th>
+              <th scope="col" class="actions-heading">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of counts(); track row.id) {
+              <tr [attr.data-count-row]="row.id">
+                <td class="code">{{ row.code }}</td>
+                <td>
+                  <span
+                    class="status"
+                    [class.status-active]="row.status === 3"
+                    [class.status-running]="row.status === inProgressStatus"
+                    [class.status-open]="row.status === openStatus"
+                  >
+                    {{ statusLabel(row.status) }}
+                  </span>
+                </td>
+                <td>{{ formatDate(row.date) }}</td>
+                <td>{{ row.stockDescription || '—' }}</td>
+                <td class="description-cell">{{ row.description }}</td>
+                <td>
+                  <span class="type-tag">{{ analysisTypeLabel(row.analysisType) }}</span>
+                </td>
+                <td class="numeric">{{ row.analyzedCount }} / {{ row.itemCount }}</td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    @if (row.status === openStatus && canUpdate()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [attr.data-edit-count]="row.id"
+                        [disabled]="busyId() === row.id"
+                        (click)="openEdit(row)"
+                      >
+                        Editar
+                      </button>
+                    }
+                    @if (row.status === openStatus && canStart()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [attr.data-start-count]="row.id"
+                        [disabled]="busyId() === row.id"
+                        (click)="startCount(row)"
+                      >
+                        Iniciar
+                      </button>
+                    }
+                    @if (row.status === inProgressStatus && canFinish()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [attr.data-finish-count]="row.id"
+                        [disabled]="busyId() === row.id"
+                        (click)="finishCount(row)"
+                      >
+                        Concluir
+                      </button>
+                    }
+                    @if ((row.status === openStatus || row.status === inProgressStatus) && canCancel()) {
+                      <button
+                        type="button"
+                        class="row-button danger"
+                        [attr.data-cancel-count]="row.id"
+                        [disabled]="busyId() === row.id"
+                        (click)="cancelCount(row)"
+                      >
+                        Cancelar
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="row-button actions-trigger"
+                      [attr.title]="'Itens do inventário: ' + row.code"
+                      [attr.aria-label]="'Itens do inventário ' + row.code"
+                      [attr.data-count-items]="row.id"
+                      (click)="openItems(row)"
+                    >
+                      <svg class="actions-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <circle cx="8" cy="3" r="1.4" />
+                        <circle cx="8" cy="8" r="1.4" />
+                        <circle cx="8" cy="13" r="1.4" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de inventários">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'inventário' : 'inventários' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-inventory-count-form-dialog
+      [countId]="target.countId"
+      (saved)="onCountSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  @if (itemsTarget(); as target) {
+    <app-inventory-count-items-dialog
+      [countId]="target.countId"
+      [countLabel]="target.label"
+      [countStatus]="target.status"
+      [analysisType]="target.analysisType"
+      (cancelled)="closeItems()"
+      (changed)="onItemsChanged()"
+    />
+  }
+</section>

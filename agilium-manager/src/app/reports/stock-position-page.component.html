@@ -1,0 +1,207 @@
+<section class="page stock-position-page">
+  <a class="back-link" routerLink="/reports">
+    <span aria-hidden="true">←</span> Relatórios
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">RELATÓRIOS</p>
+      <h1>Posição de Estoque Geral</h1>
+      <p class="page-description">
+        Posição de estoque do estoque selecionado, com quantidade, custo médio, valor financeiro,
+        quantidade mínima e situação (abaixo do mínimo ou normal), reproduzindo o relatório legado.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (state() === 'ready') {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="print-report"
+          (click)="printReport()"
+        >
+          Imprimir
+        </button>
+      }
+      <span class="readonly-badge">Somente leitura</span>
+    </div>
+  </header>
+
+  <form class="search-form report-filters" role="search" novalidate (submit)="submit($event)">
+    <div class="filter-field">
+      <label for="stock-position-stock">Estoque</label>
+      <select
+        id="stock-position-stock"
+        [attr.aria-invalid]="filterError() ? 'true' : null"
+        (change)="updateStock($event)"
+      >
+        <option value="" [selected]="stockId() === ''">Selecione...</option>
+        @for (stock of stocks(); track stock.stockId) {
+          <option [value]="stock.stockId" [selected]="stockId() === stock.stockId">
+            {{ stock.description }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="stock-position-group">Grupo de produto</label>
+      <select id="stock-position-group" (change)="updateGroup($event)">
+        <option value="" [selected]="groupId() === ''">Todos</option>
+        @for (group of groups(); track group.groupId) {
+          <option [value]="group.groupId" [selected]="groupId() === group.groupId">
+            {{ group.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <label class="below-minimum-filter">
+      <input
+        type="checkbox"
+        data-filter="only-below-minimum"
+        [checked]="onlyBelowMinimum()"
+        (change)="updateOnlyBelowMinimum($event)"
+      />
+      Exibir somente produtos abaixo do estoque mínimo
+    </label>
+
+    <div class="filter-actions">
+      <button
+        type="submit"
+        class="primary-action"
+        data-action="generate-report"
+        [disabled]="state() === 'loading'"
+      >
+        Gerar relatório
+      </button>
+    </div>
+  </form>
+
+  @if (filterError()) {
+    <p class="action-message action-error" role="alert" data-filter-error>{{ filterError() }}</p>
+  }
+  @if (printError()) {
+    <p class="action-message action-error" role="alert" data-print-error>{{ printError() }}</p>
+  }
+
+  <section class="report-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando relatório...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para gerar este relatório.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível gerar o relatório. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (result(); as data) {
+      <header class="report-header">
+        <div>
+          <span class="report-company" data-report="company">{{ data.companyName ?? '—' }}</span>
+          <span class="report-title">Relatório de Posição de Estoque</span>
+        </div>
+        <div class="report-meta">
+          <span data-report="stock">Estoque: {{ data.stockDescription }}</span>
+          <span data-report="type">Tipo: {{ stockTypeLabel(data.stockType) }}</span>
+          <span>Data: {{ formatEmittedAt() }}</span>
+          <span>Página {{ data.page }} de {{ pageCount() }}</span>
+        </div>
+      </header>
+
+      <section class="summary-cards" aria-label="Totais do relatório">
+        <article class="summary-card">
+          <span class="summary-label">Quantidade de Produtos</span>
+          <strong class="summary-value" data-summary="count">{{
+            data.summary.productCount
+          }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Total em Estoque</span>
+          <strong class="summary-value" data-summary="quantity">{{
+            formatQuantity(data.summary.totalQuantity)
+          }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Valor Financeiro</span>
+          <strong class="summary-value" data-summary="financial">{{
+            formatMoney(data.summary.totalFinancialValue)
+          }}</strong>
+        </article>
+      </section>
+
+      @if (state() === 'empty') {
+        <p class="state-message" data-state="empty" role="status">
+          Não existe dados para exibição desse relatório.
+        </p>
+      } @else {
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Produto</th>
+                <th scope="col">Grupo Produto</th>
+                <th scope="col" class="numeric">Total Estoque</th>
+                <th scope="col" class="numeric">Custo Médio</th>
+                <th scope="col" class="numeric">Valor Financ.</th>
+                <th scope="col" class="numeric">Quant. Mínima</th>
+                <th scope="col">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.items; track item.productId) {
+                <tr [attr.data-product-row]="item.productId">
+                  <td class="code">{{ item.productCode }}</td>
+                  <td>{{ item.productName }}</td>
+                  <td>{{ item.groupName ?? '—' }}</td>
+                  <td class="numeric">{{ formatQuantity(item.quantity) }}</td>
+                  <td class="numeric">{{ formatMoney(item.averageCost) }}</td>
+                  <td class="numeric">{{ formatMoney(item.financialValue) }}</td>
+                  <td class="numeric">{{ formatQuantity(item.minimumQuantity) }}</td>
+                  <td>
+                    <span
+                      class="situation"
+                      [class.situation-below]="item.belowMinimum"
+                      [attr.data-below-minimum]="item.belowMinimum"
+                    >
+                      {{ item.situation }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Paginação do relatório">
+          <p>
+            {{ data.totalCount }} {{ data.totalCount === 1 ? 'produto' : 'produtos' }}
+            <span aria-hidden="true">·</span>
+            Página {{ data.page }} de {{ pageCount() }}
+          </p>
+          <div class="pagination-controls">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="data.page <= 1 || state() === 'loading'"
+              (click)="previousPage()"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Próxima página"
+              [disabled]="data.page >= pageCount() || state() === 'loading'"
+              (click)="nextPage()"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  </section>
+</section>

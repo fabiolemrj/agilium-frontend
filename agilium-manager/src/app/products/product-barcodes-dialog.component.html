@@ -1,0 +1,92 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="product-barcodes-title"
+    tabindex="-1"
+  >
+    <section class="form-shell">
+      <header class="form-heading">
+        <h2 id="product-barcodes-title">Códigos de barras</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar códigos de barras"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (productLabel()) {
+        <p class="asset-subtitle" data-barcodes-product>{{ productLabel() }}</p>
+      }
+
+      @if (formError()) {
+        <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+      }
+
+      @if (state() === 'loading') {
+        <p class="loading-state" data-state="loading" role="status">Carregando códigos de barras...</p>
+      } @else if (state() === 'forbidden') {
+        <p class="state-message state-error" data-state="forbidden" role="alert">
+          Sem permissão para consultar códigos de barras.
+        </p>
+      } @else if (state() === 'error') {
+        <div class="state-message state-error" data-state="error" role="alert">
+          <p>Não foi possível carregar os códigos de barras. Tente novamente.</p>
+          <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+        </div>
+      } @else {
+        <ul class="asset-list" data-list="barcodes">
+          @for (barcode of barcodes(); track barcode.id) {
+            <li [attr.data-barcode-row]="barcode.id">
+              <span class="asset-code">{{ barcode.code }}</span>
+              @if (canUpdate()) {
+                <button
+                  type="button"
+                  class="danger-button"
+                  [disabled]="removingId() === barcode.id"
+                  [attr.data-remove-barcode]="barcode.id"
+                  (click)="remove(barcode)"
+                >
+                  Remover
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="asset-empty">Nenhum código de barras cadastrado para este produto.</li>
+          }
+        </ul>
+      }
+
+      @if (canUpdate()) {
+        <form class="asset-form" (submit)="add($event)">
+          <label>
+            Novo código de barras
+            <input
+              id="product-barcode-input"
+              type="text"
+              maxlength="50"
+              autocomplete="off"
+              placeholder="Leia ou digite o código"
+              [value]="newCode()"
+              (input)="updateNewCode($event)"
+            />
+          </label>
+          <button type="submit" class="primary-button" data-action="add-barcode" [disabled]="saving()">
+            {{ saving() ? 'Adicionando...' : 'Adicionar' }}
+          </button>
+        </form>
+      } @else {
+        <p class="form-note">Somente leitura: é necessário ter permissão de alteração de produto.</p>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </section>
+  </div>
+</div>

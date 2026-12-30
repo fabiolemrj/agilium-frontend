@@ -1,0 +1,181 @@
+<section class="page shifts-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OPERAÇÕES</p>
+      <h1>Turnos</h1>
+      <p class="page-description">
+        Histórico dos turnos de operação abertos e fechados no PDV.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canOpenShift()) {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="open-shift"
+          [disabled]="opening() || hasOpenShift()"
+          [attr.title]="hasOpenShift() ? 'Já existe um turno aberto para a empresa.' : null"
+          (click)="openShift()"
+        >
+          {{ opening() ? 'Abrindo...' : 'Abrir turno' }}
+        </button>
+      }
+      @if (!canOpenShift() && !canCloseShift()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="shift-search">Buscar por empresa, usuário, nº do turno ou observação</label>
+      <div class="search-controls">
+        <input
+          id="shift-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="shift-date-from">Data do turno de</label>
+      <input
+        id="shift-date-from"
+        type="date"
+        [value]="dateFrom()"
+        (change)="updateDateFrom($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="shift-date-to">Data do turno até</label>
+      <input
+        id="shift-date-to"
+        type="date"
+        [value]="dateTo()"
+        (change)="updateDateTo($event)"
+      />
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando turnos...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar turnos.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os turnos. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum turno encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="shifts-table">
+          <thead>
+            <tr>
+              <th scope="col">Data do Turno</th>
+              <th scope="col">Nº do Turno</th>
+              <th scope="col">Abertura</th>
+              <th scope="col">Fechamento</th>
+              <th scope="col">Empresa</th>
+              <th scope="col">Usuário de Abertura</th>
+              <th scope="col">Usuário de Fechamento</th>
+              <th scope="col">Observações do Fechamento</th>
+              @if (canCloseShift()) {
+                <th scope="col">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (shift of shifts(); track shift.id) {
+              <tr [attr.data-shift-row]="shift.id">
+                <td>{{ formatDate(shift.date) }}</td>
+                <td class="number-column">{{ shift.number ?? '—' }}</td>
+                <td>{{ formatDateTime(shift.openedAt) }}</td>
+                <td>{{ formatDateTime(shift.closedAt) }}</td>
+                <td>{{ shift.companyName || '—' }}</td>
+                <td>{{ shift.openedBy || '—' }}</td>
+                <td>{{ shift.closedBy || '—' }}</td>
+                <td class="notes-cell">{{ shift.notes || '—' }}</td>
+                @if (canCloseShift()) {
+                  <td class="actions-cell">
+                    @if (isOpenShift(shift)) {
+                      <div class="row-actions">
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-close-shift]="shift.id"
+                          (click)="requestCloseShift(shift)"
+                        >
+                          Fechar turno
+                        </button>
+                      </div>
+                    } @else {
+                      <span aria-hidden="true">—</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de turnos">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'turno' : 'turnos' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (closeTarget(); as target) {
+    <app-shift-close-dialog
+      [shift]="target"
+      (closed)="onShiftClosed()"
+      (cancelled)="cancelCloseShift()"
+    />
+  }
+</section>

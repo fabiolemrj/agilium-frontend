@@ -1,0 +1,270 @@
+<section class="page purchases-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OPERAÇÕES</p>
+      <h1>Compras</h1>
+      <p class="page-description">
+        Compras de mercadorias por fornecedor, com entrada em estoque, custos e cancelamento.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-action" data-action="new-purchase" (click)="openCreate()">
+          Nova compra
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="purchase-search">Buscar por código, nº da nota, fornecedor ou data</label>
+      <div class="search-controls">
+        <input
+          id="purchase-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="purchase-status-filter">Situação</label>
+      <select
+        id="purchase-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Aberta</option>
+        <option value="2">Efetivada</option>
+        <option value="3">Cancelada</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando compras...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar compras.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar as compras. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhuma compra encontrada para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="purchases-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Data</th>
+              <th scope="col">Fornecedor</th>
+              <th scope="col">Turno</th>
+              <th scope="col">Nota fiscal</th>
+              <th scope="col" class="numeric">Itens</th>
+              <th scope="col" class="numeric">Valor</th>
+              <th scope="col" class="actions-heading">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of purchases(); track row.purchaseId) {
+              <tr [attr.data-purchase-row]="row.purchaseId">
+                <td class="code">{{ row.code }}</td>
+                <td class="status-cell">
+                  <span
+                    class="status"
+                    [class.status-open]="row.status === openStatus"
+                    [class.status-active]="row.status === realizedStatus"
+                    [class.status-cancelled]="
+                      row.status === cancelledStatus || (row.status !== openStatus && row.status !== realizedStatus)
+                    "
+                  >
+                    {{ statusLabel(row.status) }}
+                  </span>
+                  @if (row.imported) {
+                    <span class="type-tag type-tag-imported">Importada</span>
+                  }
+                </td>
+                <td class="date-cell">{{ formatDate(row.purchasedAt) }}</td>
+                <td class="wrap-cell">{{ row.supplierName || '—' }}</td>
+                <td class="shift-cell">{{ shiftLabel(row) }}</td>
+                <td class="invoice-cell">
+                  <span>{{ invoiceLabel(row) }}</span>
+                  <small>{{ documentTypeLabel(row.documentType) }}</small>
+                </td>
+                <td class="numeric items-cell">
+                  <span>{{ row.itemsCount }}</span>
+                  @if (row.pendingItemsCount > 0) {
+                    <small [attr.title]="row.pendingItemsCount + ' item(ns) sem produto vinculado'">
+                      {{ row.pendingItemsCount }} pendente(s)
+                    </small>
+                  }
+                </td>
+                <td class="numeric">{{ formatPrice(row.total) }}</td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    @if (canEdit(row)) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [disabled]="busyId() === row.purchaseId"
+                        [attr.data-edit-purchase]="row.purchaseId"
+                        (click)="openEdit(row)"
+                      >
+                        Editar
+                      </button>
+                    }
+                    @if (canCancelRow(row)) {
+                      <button
+                        type="button"
+                        class="row-button danger"
+                        [disabled]="busyId() === row.purchaseId"
+                        [attr.data-cancel-purchase]="row.purchaseId"
+                        (click)="cancelPurchase(row)"
+                      >
+                        Cancelar
+                      </button>
+                    }
+                    @if (hasMenuActions(row)) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        aria-haspopup="menu"
+                        [attr.title]="'Mais ações da compra: ' + row.code"
+                        [attr.aria-label]="'Mais ações da compra ' + row.code"
+                        [attr.aria-expanded]="actionsMenu()?.purchase?.purchaseId === row.purchaseId"
+                        [attr.data-purchase-actions-trigger]="row.purchaseId"
+                        (click)="toggleActions(row, $event)"
+                      >
+                        Ações ▾
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="row-button actions-trigger"
+                      [attr.title]="'Sublistas da compra: ' + row.code"
+                      [attr.aria-label]="'Sublistas da compra ' + row.code"
+                      [attr.data-purchase-records]="row.purchaseId"
+                      (click)="openRecords(row)"
+                    >
+                      <svg class="actions-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <circle cx="8" cy="3" r="1.4" />
+                        <circle cx="8" cy="8" r="1.4" />
+                        <circle cx="8" cy="13" r="1.4" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (actionsMenu(); as menu) {
+    <div
+      class="actions-menu"
+      role="menu"
+      data-actions-menu
+      [style.top.px]="menu.top"
+      [style.left.px]="menu.left"
+      [attr.aria-label]="'Ações da compra ' + menu.purchase.code"
+    >
+      @if (canRealizeRow(menu.purchase)) {
+        <button
+          type="button"
+          role="menuitem"
+          class="actions-menu-item"
+          [disabled]="busyId() === menu.purchase.purchaseId"
+          [attr.data-realize-purchase]="menu.purchase.purchaseId"
+          (click)="realize(menu.purchase)"
+        >
+          Efetivar compra
+        </button>
+      }
+      @if (canRegisterProducts(menu.purchase)) {
+        <button
+          type="button"
+          role="menuitem"
+          class="actions-menu-item"
+          [disabled]="busyId() === menu.purchase.purchaseId"
+          [attr.data-purchase-products]="menu.purchase.purchaseId"
+          (click)="registerPendingProducts(menu.purchase)"
+        >
+          Cadastrar produtos pendentes ({{ menu.purchase.pendingItemsCount }})
+        </button>
+      }
+    </div>
+  }
+
+  <nav class="pagination" aria-label="Paginação de compras">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'compra' : 'compras' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-purchase-form-dialog
+      [purchaseId]="target.purchaseId"
+      (saved)="onPurchaseSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  @if (recordsTarget(); as target) {
+    <app-purchase-records-dialog
+      [purchaseId]="target.purchaseId"
+      [purchaseLabel]="target.label"
+      (cancelled)="closeRecords()"
+    />
+  }
+</section>

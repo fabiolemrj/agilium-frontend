@@ -1,0 +1,64 @@
+.modal-dialog.pdv-dialog {
+  width: min(100%, 880px);
+}
+
+.pdv-dialog .form-section-title {
+  margin: 20px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e3eef0;
+}
+
+.pdv-dialog .form-section-title:first-child {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.form-grid.pdv-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-grid.pdv-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.form-grid.pdv-grid .span-2 {
+  grid-column: span 2;
+}
+
+.form-grid.pdv-grid label .form-note {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.pdv-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  align-self: end;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pdv-check input {
+  width: auto;
+}
+
+@media (max-width: 880px) {
+  .form-grid.pdv-grid,
+  .form-grid.pdv-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .form-grid.pdv-grid,
+  .form-grid.pdv-grid--four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-grid.pdv-grid .span-2 {
+    grid-column: span 1;
+  }
+}

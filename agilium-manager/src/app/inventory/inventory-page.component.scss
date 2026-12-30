@@ -1,0 +1,58 @@
+.inventory-table th,
+.inventory-table td {
+  vertical-align: middle;
+}
+
+.inventory-table .description-cell {
+  min-width: 200px;
+  color: #17212b;
+  font-weight: 600;
+}
+
+.inventory-table .capacity-cell,
+.inventory-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid #dce8e7;
+  border-radius: 999px;
+  background: #f7fbfa;
+  color: #3c4f5a;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  line-height: 0;
+}
+
+.actions-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}

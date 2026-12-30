@@ -1,0 +1,35 @@
+.currencies-table {
+  min-width: 1040px;
+}
+
+.currencies-table .numeric {
+  white-space: nowrap;
+}
+
+.currency-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  padding: 6px 14px;
+  border: 1px solid #cbd5d8;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}

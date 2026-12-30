@@ -1,0 +1,24 @@
+.coin-summary {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.coin-field {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.coin-label {
+  color: #708088;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.coin-field strong {
+  color: #2c3e46;
+  font-size: 0.95rem;
+}

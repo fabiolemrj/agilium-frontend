@@ -1,0 +1,144 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inventory-count-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do inventário" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="inventory-count-form-title">
+          {{ isEdit() ? 'Editar inventário' : 'Novo inventário' }}
+        </h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando inventário...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-grid">
+          <label class="wide-field">
+            Descrição do inventário
+            <input
+              id="inventory-count-form-description"
+              type="text"
+              [attr.maxlength]="descriptionMaxLength"
+              autocomplete="off"
+              [value]="form().description"
+              [attr.aria-invalid]="fieldError('description') ? 'true' : null"
+              (input)="updateField('description', $event)"
+            />
+            @if (fieldError('description')) {
+              <span class="field-error" data-field-error="description">{{
+                fieldError('description')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Estoque
+            <select
+              id="inventory-count-form-stock"
+              [attr.aria-invalid]="fieldError('stockId') ? 'true' : null"
+              (change)="updateField('stockId', $event)"
+            >
+              <option value="" [selected]="form().stockId === ''">Selecione...</option>
+              @for (stock of stocks(); track stock.stockId) {
+                <option
+                  [value]="stock.stockId"
+                  [selected]="form().stockId === stock.stockId"
+                >
+                  {{ stock.description }}
+                </option>
+              }
+            </select>
+            @if (fieldError('stockId')) {
+              <span class="field-error" data-field-error="stockId">{{ fieldError('stockId') }}</span>
+            }
+          </label>
+
+          <label>
+            Data
+            <input
+              id="inventory-count-form-date"
+              type="date"
+              [value]="form().date"
+              [attr.aria-invalid]="fieldError('date') ? 'true' : null"
+              (input)="updateField('date', $event)"
+            />
+            @if (fieldError('date')) {
+              <span class="field-error" data-field-error="date">{{ fieldError('date') }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo de apuração
+            <select
+              id="inventory-count-form-analysis"
+              [attr.aria-invalid]="fieldError('analysisType') ? 'true' : null"
+              (change)="updateField('analysisType', $event)"
+            >
+              @for (item of analysisTypes; track item.value) {
+                <option
+                  [value]="item.value"
+                  [selected]="form().analysisType === item.value.toString()"
+                >
+                  {{ item.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('analysisType')) {
+              <span class="field-error" data-field-error="analysisType">{{
+                fieldError('analysisType')
+              }}</span>
+            }
+          </label>
+
+          <label class="wide-field">
+            Observações
+            <textarea
+              id="inventory-count-form-observation"
+              rows="3"
+              [attr.maxlength]="observationMaxLength"
+              [value]="form().observation"
+              [attr.aria-invalid]="fieldError('observation') ? 'true' : null"
+              (input)="updateField('observation', $event)"
+            ></textarea>
+            @if (fieldError('observation')) {
+              <span class="field-error" data-field-error="observation">{{
+                fieldError('observation')
+              }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-note">
+          O inventário nasce com situação Aberto. Ao iniciar (Manual), a quantidade em estoque dos
+          itens é copiada para o inventário, como no legado.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

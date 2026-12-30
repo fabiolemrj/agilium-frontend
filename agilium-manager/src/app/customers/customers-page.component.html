@@ -1,0 +1,187 @@
+<section class="page customers-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Clientes</h1>
+      <p class="page-description">
+        Consulta e manutenção do cadastro de clientes (pessoa física e jurídica).
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-action" data-action="new-customer" (click)="openCreate()">
+          Novo cliente
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="customer-search">Buscar por nome, código, endereço, bairro ou cidade</label>
+      <div class="search-controls">
+        <input
+          id="customer-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="customer-status-filter">Situação</label>
+      <select
+        id="customer-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Ativos</option>
+        <option value="0">Inativos</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="customer-type-filter">Tipo</label>
+      <select id="customer-type-filter" [value]="typeFilter()" (change)="updateTypeFilter($event)">
+        <option value="all">Todos</option>
+        <option value="F">Física</option>
+        <option value="J">Jurídica</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando clientes...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar clientes.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os clientes. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum cliente encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Nome</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Documento</th>
+              <th scope="col">Cidade</th>
+              <th scope="col">UF</th>
+              <th scope="col">Situação</th>
+              @if (canManage()) {
+                <th scope="col">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of customers(); track customer.clientId) {
+              <tr [attr.data-customer-row]="customer.clientId">
+                <td class="code">{{ customer.code }}</td>
+                <td>{{ customer.name }}</td>
+                <td>{{ typeLabel(customer.type) }}</td>
+                <td>{{ customer.document || '—' }}</td>
+                <td>{{ customer.city || '—' }}</td>
+                <td>{{ customer.state || '—' }}</td>
+                <td>
+                  <span class="status" [class.status-active]="customer.status === 1">
+                    {{ statusLabel(customer.status) }}
+                  </span>
+                </td>
+                @if (canManage()) {
+                  <td>
+                    <div class="row-actions">
+                      @if (canUpdate()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-edit-customer]="customer.clientId"
+                          (click)="openEdit(customer)"
+                        >
+                          Editar
+                        </button>
+                      }
+                      @if (canDelete()) {
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          [disabled]="deletingId() === customer.clientId"
+                          [attr.data-delete-customer]="customer.clientId"
+                          (click)="deleteCustomer(customer)"
+                        >
+                          Excluir
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de clientes">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'cliente' : 'clientes' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-customer-form-dialog
+      [clientId]="target.clientId"
+      (saved)="onCustomerSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+</section>

@@ -1,0 +1,166 @@
+<section class="page units-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Unidades</h1>
+      <p class="page-description">
+        Consulta e manutenção das unidades de medida usadas no cadastro de produtos.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-action" data-action="new-unit" (click)="openCreate()">
+          Nova unidade
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="unit-search">Buscar por sigla ou descrição</label>
+      <div class="search-controls">
+        <input
+          id="unit-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="unit-status-filter">Situação</label>
+      <select id="unit-status-filter" [value]="statusFilter()" (change)="updateStatusFilter($event)">
+        <option value="all">Todos</option>
+        <option value="1">Ativos</option>
+        <option value="0">Inativos</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando unidades...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar unidades.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar as unidades. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhuma unidade encontrada para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Sigla</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Situação</th>
+              @if (canManage()) {
+                <th scope="col">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (unit of units(); track unit.unitId) {
+              <tr [attr.data-unit-row]="unit.unitId">
+                <td class="code">{{ unit.sigla }}</td>
+                <td>{{ unit.description }}</td>
+                <td>
+                  <span class="status" [class.status-active]="unit.status === 1">
+                    {{ statusLabel(unit.status) }}
+                  </span>
+                </td>
+                @if (canManage()) {
+                  <td>
+                    <div class="row-actions">
+                      @if (canUpdate()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-edit-unit]="unit.unitId"
+                          (click)="openEdit(unit)"
+                        >
+                          Editar
+                        </button>
+                      }
+                      @if (canDelete()) {
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          [disabled]="deletingId() === unit.unitId"
+                          [attr.data-delete-unit]="unit.unitId"
+                          (click)="deleteUnit(unit)"
+                        >
+                          Excluir
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de unidades">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'unidade' : 'unidades' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-unit-form-dialog
+      [unitId]="target.unitId"
+      (saved)="onUnitSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+</section>

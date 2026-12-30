@@ -1,0 +1,875 @@
+﻿<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog product-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="product-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do produto" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="product-form-title">{{ isEdit() ? 'Editar produto' : 'Novo produto' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando produto...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-tabs" role="tablist" aria-label="Seções do produto">
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="general"
+            [class.active]="activeTab() === 'general'"
+            [attr.aria-selected]="activeTab() === 'general'"
+            (click)="selectTab('general')"
+          >
+            Dados gerais
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="fiscal"
+            [class.active]="activeTab() === 'fiscal'"
+            [attr.aria-selected]="activeTab() === 'fiscal'"
+            (click)="selectTab('fiscal')"
+          >
+            Códigos fiscais
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            data-tab="taxes"
+            [class.active]="activeTab() === 'taxes'"
+            [attr.aria-selected]="activeTab() === 'taxes'"
+            (click)="selectTab('taxes')"
+          >
+            Impostos
+          </button>
+        </div>
+
+        @if (activeTab() === 'general') {
+          <div role="tabpanel" data-panel="general" aria-label="Dados gerais">
+            <p class="form-section-title">IDENTIFICAÇÃO</p>
+            <div class="form-grid product-grid">
+              <label class="span-2">
+                Nome
+                <input
+                  id="product-form-name"
+                  type="text"
+                  maxlength="50"
+                  autocomplete="off"
+                  [value]="form().name"
+                  [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+                  (input)="updateField('name', $event)"
+                />
+                @if (fieldError('name')) {
+                  <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+                }
+              </label>
+
+              <label>
+                Classificação
+                <select [value]="form().classification" (change)="updateField('classification', $event)">
+                  @for (item of classifications; track item.value) {
+                    <option [value]="item.value">{{ item.label }}</option>
+                  }
+                </select>
+                @if (fieldError('classification')) {
+                  <span class="field-error" data-field-error="classification">{{
+                    fieldError('classification')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Tipo
+                <select [value]="form().type" (change)="updateField('type', $event)">
+                  @for (item of productTypes; track item.value) {
+                    <option [value]="item.value">{{ item.label }}</option>
+                  }
+                </select>
+                @if (fieldError('type')) {
+                  <span class="field-error" data-field-error="type">{{ fieldError('type') }}</span>
+                }
+              </label>
+
+              <label>
+                Situação
+                <select [value]="form().status" (change)="updateField('status', $event)">
+                  @for (item of statuses; track item.value) {
+                    <option [value]="item.value">{{ item.label }}</option>
+                  }
+                </select>
+                <span class="form-note">No legado este campo é exibido como "Quando a venda for cancelada?".</span>
+                @if (fieldError('status')) {
+                  <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+                }
+              </label>
+
+              <label>
+                Retorna ao estoque
+                <select [value]="form().stockReturns" (change)="updateField('stockReturns', $event)">
+                  <option value="1">Sim</option>
+                  <option value="0">Não</option>
+                </select>
+              </label>
+
+              <label>
+                Utiliza balança?
+                <select [value]="form().scale" (change)="updateField('scale', $event)">
+                  <option value="0">Não</option>
+                  <option value="1">Sim</option>
+                </select>
+              </label>
+
+              <label>
+                Grupo
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-group"
+                    type="text"
+                    maxlength="19"
+                    autocomplete="off"
+                    [value]="form().groupId"
+                    (input)="updateField('groupId', $event)"
+                  />
+                } @else {
+                  <select id="product-form-group" (change)="updateGroup($event)">
+                    <option value="" [selected]="form().groupId === ''">Selecione</option>
+                    @for (group of groupOptions(); track group.id) {
+                      <option [value]="group.id" [selected]="group.id === form().groupId">
+                        {{ group.name || group.id }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('groupId')) {
+                  <span class="field-error" data-field-error="groupId">{{ fieldError('groupId') }}</span>
+                }
+              </label>
+
+              <label>
+                Subgrupo
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-subgroup"
+                    type="text"
+                    maxlength="19"
+                    autocomplete="off"
+                    [value]="form().subGroupId"
+                    (input)="updateField('subGroupId', $event)"
+                  />
+                } @else {
+                  <select id="product-form-subgroup" (change)="updateField('subGroupId', $event)">
+                    <option value="" [selected]="form().subGroupId === ''">Selecione</option>
+                    @for (subGroup of subGroupOptions(); track subGroup.id) {
+                      <option [value]="subGroup.id" [selected]="subGroup.id === form().subGroupId">
+                        {{ subGroup.name || subGroup.id }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('subGroupId')) {
+                  <span class="field-error" data-field-error="subGroupId">{{
+                    fieldError('subGroupId')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Departamento
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-department"
+                    type="text"
+                    maxlength="19"
+                    autocomplete="off"
+                    [value]="form().departmentId"
+                    (input)="updateField('departmentId', $event)"
+                  />
+                } @else {
+                  <select id="product-form-department" (change)="updateField('departmentId', $event)">
+                    <option value="" [selected]="form().departmentId === ''">Selecione</option>
+                    @for (department of departmentOptions(); track department.id) {
+                      <option
+                        [value]="department.id"
+                        [selected]="department.id === form().departmentId"
+                      >
+                        {{ department.name || department.id }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('departmentId')) {
+                  <span class="field-error" data-field-error="departmentId">{{
+                    fieldError('departmentId')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Marca
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-brand"
+                    type="text"
+                    maxlength="19"
+                    autocomplete="off"
+                    [value]="form().brandId"
+                    (input)="updateField('brandId', $event)"
+                  />
+                } @else {
+                  <select id="product-form-brand" (change)="updateField('brandId', $event)">
+                    <option value="" [selected]="form().brandId === ''">Selecione</option>
+                    @for (brand of brandOptions(); track brand.id) {
+                      <option [value]="brand.id" [selected]="brand.id === form().brandId">
+                        {{ brand.name || brand.id }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('brandId')) {
+                  <span class="field-error" data-field-error="brandId">{{ fieldError('brandId') }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">UNIDADES, PREÇO E CUSTO</p>
+            <div class="form-grid product-grid">
+              <label>
+                Unidade de compra
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-purchase-unit"
+                    type="text"
+                    maxlength="5"
+                    autocomplete="off"
+                    [value]="form().purchaseUnit"
+                    (input)="updateField('purchaseUnit', $event)"
+                  />
+                } @else {
+                  <select id="product-form-purchase-unit" (change)="updateField('purchaseUnit', $event)">
+                    <option value="" [selected]="form().purchaseUnit === ''">Selecione</option>
+                    @for (unit of unitOptions(); track unit.sigla) {
+                      <option [value]="unit.sigla" [selected]="unit.sigla === form().purchaseUnit">
+                        {{ unit.description || unit.sigla }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (lookupsUnavailable()) {
+                  <span class="form-note" data-lookups="unavailable">
+                    Não foi possível carregar as unidades; informe a sigla manualmente.
+                  </span>
+                }
+                @if (fieldError('purchaseUnit')) {
+                  <span class="field-error" data-field-error="purchaseUnit">{{
+                    fieldError('purchaseUnit')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Unidade de venda
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-sale-unit"
+                    type="text"
+                    maxlength="5"
+                    autocomplete="off"
+                    [value]="form().saleUnit"
+                    (input)="updateField('saleUnit', $event)"
+                  />
+                } @else {
+                  <select id="product-form-sale-unit" (change)="updateField('saleUnit', $event)">
+                    <option value="" [selected]="form().saleUnit === ''">Selecione</option>
+                    @for (unit of unitOptions(); track unit.sigla) {
+                      <option [value]="unit.sigla" [selected]="unit.sigla === form().saleUnit">
+                        {{ unit.description || unit.sigla }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('saleUnit')) {
+                  <span class="field-error" data-field-error="saleUnit">{{ fieldError('saleUnit') }}</span>
+                }
+              </label>
+
+              <label>
+                Relação de unidades
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  [value]="form().relation"
+                  (input)="updateField('relation', $event)"
+                />
+                @if (fieldError('relation')) {
+                  <span class="field-error" data-field-error="relation">{{ fieldError('relation') }}</span>
+                }
+              </label>
+
+              <label>
+                Preço de venda
+                <input
+                  id="product-form-price"
+                  type="number"
+                  min="0"
+                  step="any"
+                  [value]="form().price"
+                  [attr.aria-invalid]="fieldError('price') ? 'true' : null"
+                  (input)="updateField('price', $event)"
+                />
+                @if (fieldError('price')) {
+                  <span class="field-error" data-field-error="price">{{ fieldError('price') }}</span>
+                }
+              </label>
+
+              <label>
+                Quantidade mínima
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  [value]="form().minQuantity"
+                  (input)="updateField('minQuantity', $event)"
+                />
+                @if (fieldError('minQuantity')) {
+                  <span class="field-error" data-field-error="minQuantity">{{
+                    fieldError('minQuantity')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Volume
+                <input
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().volume"
+                  (input)="updateField('volume', $event)"
+                />
+              </label>
+
+              <label>
+                Custo médio
+                <input
+                  id="product-form-average-cost"
+                  type="number"
+                  min="0"
+                  step="any"
+                  [value]="form().averageCost"
+                  (input)="updateField('averageCost', $event)"
+                />
+                @if (fieldError('averageCost')) {
+                  <span class="field-error" data-field-error="averageCost">{{
+                    fieldError('averageCost')
+                  }}</span>
+                }
+              </label>
+
+              <label class="span-2">
+                Último valor de compra
+                <input
+                  id="product-form-last-purchase"
+                  type="number"
+                  step="any"
+                  [value]="form().lastPurchasePrice"
+                  disabled
+                />
+                <span class="form-note">Calculado pelas compras; não editável.</span>
+              </label>
+            </div>
+          </div>
+        }
+
+        @if (activeTab() === 'fiscal') {
+          <div role="tabpanel" data-panel="fiscal" aria-label="Códigos fiscais">
+            <p class="form-section-title">CÓDIGOS FISCAIS</p>
+            <div class="form-grid product-grid">
+              <label>
+                Código NCM
+                <input
+                  id="product-form-ncm"
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().ncm"
+                  (input)="updateField('ncm', $event)"
+                />
+              </label>
+
+              <label>
+                Código CEST
+                <input
+                  id="product-form-cest"
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().cest"
+                  (input)="updateField('cest', $event)"
+                />
+              </label>
+
+              <label>
+                Código Sefaz
+                <input
+                  id="product-form-sefaz"
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().sefaz"
+                  (input)="updateField('sefaz', $event)"
+                />
+              </label>
+
+              <label class="span-2">
+                Código de serviço
+                <input
+                  id="product-form-service-code"
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().serviceCode"
+                  (input)="updateField('serviceCode', $event)"
+                />
+              </label>
+
+              <label>
+                Código ANP
+                <input
+                  id="product-form-anp"
+                  type="text"
+                  maxlength="20"
+                  autocomplete="off"
+                  [value]="form().anp"
+                  (input)="updateField('anp', $event)"
+                />
+              </label>
+            </div>
+            <p class="form-note">NCM e CEST são gravados somente com dígitos.</p>
+          </div>
+        }
+
+        @if (activeTab() === 'taxes') {
+          <div role="tabpanel" data-panel="taxes" aria-label="Impostos">
+            <p class="form-section-title">CFOP E ORIGEM</p>
+            <div class="form-grid product-grid">
+              <label class="span-2">
+                CFOP da venda
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-cfop"
+                    type="text"
+                    maxlength="4"
+                    autocomplete="off"
+                    [value]="form().nuCfop"
+                    (input)="updateField('nuCfop', $event)"
+                  />
+                } @else {
+                  <select id="product-form-cfop" (change)="updateField('nuCfop', $event)">
+                    <option value="" [selected]="form().nuCfop === ''">Selecione</option>
+                    @for (cfop of cfopCodeOptions(); track cfop.code) {
+                      <option
+                        [value]="cfop.code"
+                        [selected]="cfop.code + '' === form().nuCfop"
+                      >
+                        {{ cfop.code }} - {{ cfop.description }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('nuCfop')) {
+                  <span class="field-error" data-field-error="nuCfop">{{ fieldError('nuCfop') }}</span>
+                }
+              </label>
+
+              <label>
+                Origem do produto
+                <select
+                  id="product-form-origin"
+                  (change)="updateField('storageOrigin', $event)"
+                >
+                  @for (origin of storageOrigins; track origin.value) {
+                    <option
+                      [value]="origin.value"
+                      [selected]="origin.value + '' === form().storageOrigin"
+                    >
+                      {{ origin.label }}
+                    </option>
+                  }
+                </select>
+                @if (fieldError('storageOrigin')) {
+                  <span class="field-error" data-field-error="storageOrigin">{{
+                    fieldError('storageOrigin')
+                  }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">ICMS</p>
+            <div class="form-grid product-grid">
+              <label>
+                {{ icmsCstLabel() }}
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-icms-cst"
+                    type="text"
+                    maxlength="5"
+                    autocomplete="off"
+                    [value]="form().icmsCst"
+                    (input)="updateField('icmsCst', $event)"
+                  />
+                } @else {
+                  <select id="product-form-icms-cst" (change)="updateField('icmsCst', $event)">
+                    <option value="" [selected]="form().icmsCst === ''">Selecione</option>
+                    @for (code of icmsCodeOptions(); track code.code) {
+                      <option [value]="code.code" [selected]="code.code === form().icmsCst">
+                        {{ code.code }} - {{ code.description }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('icmsCst')) {
+                  <span class="field-error" data-field-error="icmsCst">{{ fieldError('icmsCst') }}</span>
+                }
+              </label>
+
+              <label>
+                Alíquota ICMS (%)
+                <input
+                  id="product-form-icms-rate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().icmsRate"
+                  (input)="updateField('icmsRate', $event)"
+                />
+                @if (fieldError('icmsRate')) {
+                  <span class="field-error" data-field-error="icmsRate">{{ fieldError('icmsRate') }}</span>
+                }
+              </label>
+
+              <label>
+                Redução de base de cálculo ICMS (%)
+                <input
+                  id="product-form-icms-reduction"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().icmsReduction"
+                  (input)="updateField('icmsReduction', $event)"
+                />
+                @if (fieldError('icmsReduction')) {
+                  <span class="field-error" data-field-error="icmsReduction">{{
+                    fieldError('icmsReduction')
+                  }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">ICMS ST</p>
+            <div class="form-grid product-grid">
+              <label>
+                Alíquota ICMS ST (%)
+                <input
+                  id="product-form-icms-st-rate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().icmsStRate"
+                  (input)="updateField('icmsStRate', $event)"
+                />
+                @if (fieldError('icmsStRate')) {
+                  <span class="field-error" data-field-error="icmsStRate">{{
+                    fieldError('icmsStRate')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                MVA (%)
+                <input
+                  id="product-form-icms-st-mva"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().icmsStMva"
+                  (input)="updateField('icmsStMva', $event)"
+                />
+                @if (fieldError('icmsStMva')) {
+                  <span class="field-error" data-field-error="icmsStMva">{{
+                    fieldError('icmsStMva')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Redução de base de cálculo ICMS ST (%)
+                <input
+                  id="product-form-icms-st-reduction"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().icmsStReduction"
+                  (input)="updateField('icmsStReduction', $event)"
+                />
+                @if (fieldError('icmsStReduction')) {
+                  <span class="field-error" data-field-error="icmsStReduction">{{
+                    fieldError('icmsStReduction')
+                  }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">IPI</p>
+            <div class="form-grid product-grid">
+              <label class="span-2">
+                CST IPI
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-ipi-cst"
+                    type="text"
+                    maxlength="5"
+                    autocomplete="off"
+                    [value]="form().ipiCst"
+                    (input)="updateField('ipiCst', $event)"
+                  />
+                } @else {
+                  <select id="product-form-ipi-cst" (change)="updateField('ipiCst', $event)">
+                    <option value="" [selected]="form().ipiCst === ''">Selecione</option>
+                    @for (code of ipiCodeOptions(); track code.code) {
+                      <option [value]="code.code" [selected]="code.code === form().ipiCst">
+                        {{ code.code }} - {{ code.description }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('ipiCst')) {
+                  <span class="field-error" data-field-error="ipiCst">{{ fieldError('ipiCst') }}</span>
+                }
+              </label>
+
+              <label>
+                Alíquota IPI (%)
+                <input
+                  id="product-form-ipi-rate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().ipiRate"
+                  (input)="updateField('ipiRate', $event)"
+                />
+                @if (fieldError('ipiRate')) {
+                  <span class="field-error" data-field-error="ipiRate">{{ fieldError('ipiRate') }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">PIS</p>
+            <div class="form-grid product-grid">
+              <label class="span-2">
+                CST PIS
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-pis-cst"
+                    type="text"
+                    maxlength="5"
+                    autocomplete="off"
+                    [value]="form().pisCst"
+                    (input)="updateField('pisCst', $event)"
+                  />
+                } @else {
+                  <select id="product-form-pis-cst" (change)="updateField('pisCst', $event)">
+                    <option value="" [selected]="form().pisCst === ''">Selecione</option>
+                    @for (code of pisCodeOptions(); track code.code) {
+                      <option [value]="code.code" [selected]="code.code === form().pisCst">
+                        {{ code.code }} - {{ code.description }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('pisCst')) {
+                  <span class="field-error" data-field-error="pisCst">{{ fieldError('pisCst') }}</span>
+                }
+              </label>
+
+              <label>
+                Alíquota PIS (%)
+                <input
+                  id="product-form-pis-rate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().pisRate"
+                  (input)="updateField('pisRate', $event)"
+                />
+                @if (fieldError('pisRate')) {
+                  <span class="field-error" data-field-error="pisRate">{{ fieldError('pisRate') }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">COFINS</p>
+            <div class="form-grid product-grid">
+              <label class="span-2">
+                CST COFINS
+                @if (lookupsUnavailable()) {
+                  <input
+                    id="product-form-cofins-cst"
+                    type="text"
+                    maxlength="5"
+                    autocomplete="off"
+                    [value]="form().cofinsCst"
+                    (input)="updateField('cofinsCst', $event)"
+                  />
+                } @else {
+                  <select id="product-form-cofins-cst" (change)="updateField('cofinsCst', $event)">
+                    <option value="" [selected]="form().cofinsCst === ''">Selecione</option>
+                    @for (code of cofinsCodeOptions(); track code.code) {
+                      <option [value]="code.code" [selected]="code.code === form().cofinsCst">
+                        {{ code.code }} - {{ code.description }}
+                      </option>
+                    }
+                  </select>
+                }
+                @if (fieldError('cofinsCst')) {
+                  <span class="field-error" data-field-error="cofinsCst">{{
+                    fieldError('cofinsCst')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Alíquota COFINS (%)
+                <input
+                  id="product-form-cofins-rate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().cofinsRate"
+                  (input)="updateField('cofinsRate', $event)"
+                />
+                @if (fieldError('cofinsRate')) {
+                  <span class="field-error" data-field-error="cofinsRate">{{
+                    fieldError('cofinsRate')
+                  }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-section-title">IBPT (%)</p>
+            <div class="form-grid product-grid product-grid--four">
+              <label>
+                Federal
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().ibptFederal"
+                  (input)="updateField('ibptFederal', $event)"
+                />
+                @if (fieldError('ibptFederal')) {
+                  <span class="field-error" data-field-error="ibptFederal">{{
+                    fieldError('ibptFederal')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Estadual
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().ibptState"
+                  (input)="updateField('ibptState', $event)"
+                />
+                @if (fieldError('ibptState')) {
+                  <span class="field-error" data-field-error="ibptState">{{
+                    fieldError('ibptState')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Municipal
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().ibptMunicipal"
+                  (input)="updateField('ibptMunicipal', $event)"
+                />
+                @if (fieldError('ibptMunicipal')) {
+                  <span class="field-error" data-field-error="ibptMunicipal">{{
+                    fieldError('ibptMunicipal')
+                  }}</span>
+                }
+              </label>
+
+              <label>
+                Importado
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  [value]="form().ibptImported"
+                  (input)="updateField('ibptImported', $event)"
+                />
+                @if (fieldError('ibptImported')) {
+                  <span class="field-error" data-field-error="ibptImported">{{
+                    fieldError('ibptImported')
+                  }}</span>
+                }
+              </label>
+            </div>
+
+            <p class="form-note">
+              As listas de CST/CSOSN vêm do cadastro fiscal (ICMS conforme o CRT da empresa:
+              Regime Normal usa CST e os demais regimes usam CSOSN; IPI, PIS e COFINS usam CST).
+            </p>
+          </div>
+        }
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

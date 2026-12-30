@@ -1,0 +1,45 @@
+.product-lookup {
+  display: flex;
+  gap: 8px;
+}
+
+.product-lookup input {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-lookup button {
+  white-space: nowrap;
+}
+
+.field-hint {
+  color: #71818c;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.form-grid textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.form-grid textarea:focus {
+  border-color: #168075;
+  outline: 3px solid rgb(22 128 117 / 14%);
+}
+
+.form-grid select:disabled,
+.form-grid input:disabled,
+.form-grid textarea:disabled {
+  background: #eef2f3;
+  color: #6e7e86;
+  cursor: not-allowed;
+}

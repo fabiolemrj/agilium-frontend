@@ -1,0 +1,332 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inventory-records-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="inventory-records-title">Sublistas do estoque</h2>
+        <button type="button" class="modal-close" aria-label="Fechar sublistas" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ stockLabel() }}</p>
+
+      <div class="form-tabs" role="tablist" aria-label="Sublistas do estoque">
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="products"
+          [class.active]="activeTab() === 'products'"
+          [attr.aria-selected]="activeTab() === 'products'"
+          (click)="selectTab('products')"
+        >
+          Produtos e saldos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="movements"
+          [class.active]="activeTab() === 'movements'"
+          [attr.aria-selected]="activeTab() === 'movements'"
+          (click)="selectTab('movements')"
+        >
+          Movimentação
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="composition"
+          [class.active]="activeTab() === 'composition'"
+          [attr.aria-selected]="activeTab() === 'composition'"
+          (click)="selectTab('composition')"
+        >
+          Composição
+        </button>
+      </div>
+
+      @if (activeTab() === 'products') {
+        <div role="tabpanel" data-panel="products" aria-label="Produtos e saldos">
+          <form class="record-search" role="search" (submit)="submitSearch($event)">
+            <input
+              id="inventory-records-search"
+              type="search"
+              maxlength="100"
+              autocomplete="off"
+              aria-label="Buscar por nome ou código do produto"
+              placeholder="Buscar por nome ou código do produto"
+              [value]="searchText()"
+              (input)="updateSearch($event)"
+            />
+            <button type="submit" class="secondary-button" data-action="search-products">
+              Buscar
+            </button>
+          </form>
+
+          @if (productPage().state === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando produtos do estoque...
+            </p>
+          } @else if (productPage().state === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar os produtos do estoque.
+            </p>
+          } @else if (productPage().state === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar os produtos do estoque.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (productPage().state === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              Nenhum produto com saldo neste estoque.
+            </p>
+          } @else {
+            <div class="record-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col" class="numeric">Quantidade atual</th>
+                    <th scope="col" class="numeric">Custo médio</th>
+                    <th scope="col" class="numeric">Última compra</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of productPage().items; track row.productId) {
+                    <tr [attr.data-inventory-product]="row.productId">
+                      <td class="code">{{ row.code }}</td>
+                      <td>{{ row.name }}</td>
+                      <td class="numeric">{{ formatQuantity(row.quantity) }}</td>
+                      <td class="numeric">{{ formatPrice(row.averageCost) }}</td>
+                      <td class="numeric">{{ formatPrice(row.lastPurchasePrice) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="record-pager">
+              <span data-records-count>
+                {{ productPage().totalCount }}
+                {{ productPage().totalCount === 1 ? 'produto' : 'produtos' }} · Página
+                {{ productPage().page }} de {{ pageCountFor('products') }}
+              </span>
+              <div class="record-pager-controls">
+                <button
+                  type="button"
+                  aria-label="Página anterior"
+                  data-pager="prev"
+                  [disabled]="productPage().page <= 1"
+                  (click)="previousPage()"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próxima página"
+                  data-pager="next"
+                  [disabled]="productPage().page >= pageCountFor('products')"
+                  (click)="nextPage()"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'movements') {
+        <div role="tabpanel" data-panel="movements" aria-label="Movimentação">
+          @if (movementPage().state === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando movimentações do estoque...
+            </p>
+          } @else if (movementPage().state === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar a movimentação do estoque.
+            </p>
+          } @else if (movementPage().state === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar a movimentação do estoque.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (movementPage().state === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              Nenhuma movimentação registrada para este estoque.
+            </p>
+          } @else {
+            <div class="record-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Data/hora</th>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col" class="numeric">Quantidade</th>
+                    <th scope="col">Usuário</th>
+                    <th scope="col">Descrição</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of movementPage().items; track row.id) {
+                    <tr [attr.data-inventory-movement]="row.id">
+                      <td>{{ formatDateTime(row.movedAt) }}</td>
+                      <td>
+                        {{ row.productCode || '—' }}
+                        @if (row.productName) {
+                          — {{ row.productName }}
+                        }
+                      </td>
+                      <td>{{ movementTypeLabel(row.type) }}</td>
+                      <td class="numeric">{{ formatQuantity(row.quantity) }}</td>
+                      <td>{{ row.userName || '—' }}</td>
+                      <td>{{ row.description || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="record-pager">
+              <span data-records-count>
+                {{ movementPage().totalCount }}
+                {{ movementPage().totalCount === 1 ? 'movimentação' : 'movimentações' }} · Página
+                {{ movementPage().page }} de {{ pageCountFor('movements') }}
+              </span>
+              <div class="record-pager-controls">
+                <button
+                  type="button"
+                  aria-label="Página anterior"
+                  data-pager="prev"
+                  [disabled]="movementPage().page <= 1"
+                  (click)="previousPage()"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próxima página"
+                  data-pager="next"
+                  [disabled]="movementPage().page >= pageCountFor('movements')"
+                  (click)="nextPage()"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'composition') {
+        <div role="tabpanel" data-panel="composition" aria-label="Composição">
+          @if (compositionPage().state === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando composição do estoque...
+            </p>
+          } @else if (compositionPage().state === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar a composição do estoque.
+            </p>
+          } @else if (compositionPage().state === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar a composição do estoque.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (compositionPage().state === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              Nenhuma composição registrada para este estoque.
+            </p>
+          } @else {
+            <div class="record-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Componente</th>
+                    <th scope="col" class="numeric">Quantidade</th>
+                    <th scope="col" class="numeric">Preço</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of compositionPage().items; track row.id) {
+                    <tr [attr.data-inventory-composition]="row.id">
+                      <td>
+                        {{ row.productCode || '—' }}
+                        @if (row.productName) {
+                          — {{ row.productName }}
+                        }
+                      </td>
+                      <td>
+                        {{ row.componentCode || '—' }}
+                        @if (row.componentName) {
+                          — {{ row.componentName }}
+                        }
+                      </td>
+                      <td class="numeric">{{ formatQuantity(row.quantity) }}</td>
+                      <td class="numeric">{{ formatPrice(row.price) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="record-pager">
+              <span data-records-count>
+                {{ compositionPage().totalCount }}
+                {{ compositionPage().totalCount === 1 ? 'componente' : 'componentes' }} · Página
+                {{ compositionPage().page }} de {{ pageCountFor('composition') }}
+              </span>
+              <div class="record-pager-controls">
+                <button
+                  type="button"
+                  aria-label="Página anterior"
+                  data-pager="prev"
+                  [disabled]="compositionPage().page <= 1"
+                  (click)="previousPage()"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  aria-label="Próxima página"
+                  data-pager="next"
+                  [disabled]="compositionPage().page >= pageCountFor('composition')"
+                  (click)="nextPage()"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>

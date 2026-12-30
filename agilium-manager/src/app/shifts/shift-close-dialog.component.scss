@@ -1,0 +1,33 @@
+.shift-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.shift-summary dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+.shift-summary dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+
+.form-grid textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
+.form-grid textarea:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}

@@ -1,0 +1,132 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="product-photos-title"
+    tabindex="-1"
+  >
+    <section class="form-shell">
+      <header class="form-heading">
+        <h2 id="product-photos-title">Fotos do produto</h2>
+        <button type="button" class="modal-close" aria-label="Fechar fotos" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (productLabel()) {
+        <p class="asset-subtitle" data-photos-product>{{ productLabel() }}</p>
+      }
+
+      @if (formError()) {
+        <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+      }
+
+      @if (state() === 'loading') {
+        <p class="loading-state" data-state="loading" role="status">Carregando fotos...</p>
+      } @else if (state() === 'forbidden') {
+        <p class="state-message state-error" data-state="forbidden" role="alert">
+          Sem permissão para consultar fotos do produto.
+        </p>
+      } @else if (state() === 'error') {
+        <div class="state-message state-error" data-state="error" role="alert">
+          <p>Não foi possível carregar as fotos. Tente novamente.</p>
+          <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+        </div>
+      } @else {
+        <ul class="asset-list" data-list="photos">
+          @for (photo of photos(); track photo.id) {
+            <li [class.selected]="photo.id === selectedId()" [attr.data-photo-row]="photo.id">
+              <button type="button" class="asset-select" (click)="select(photo)">
+                <span>{{ photo.description || 'Sem descrição' }}</span>
+                <small>{{ formatDate(photo.createdAt) }}</small>
+              </button>
+            </li>
+          } @empty {
+            <li class="asset-empty">Nenhuma foto cadastrada para este produto.</li>
+          }
+        </ul>
+
+        @if (selectedId()) {
+          <div class="asset-photo">
+            @if (previewLoading()) {
+              <p class="loading-state" data-state="photo-loading" role="status">
+                Carregando imagem...
+              </p>
+            } @else if (previewUrl()) {
+              <img [src]="previewUrl()" alt="Foto do produto" data-photo-preview />
+            } @else {
+              <div class="asset-photo-placeholder">Sem prévia disponível</div>
+            }
+
+            <label class="asset-field">
+              Descrição
+              <input
+                id="product-photo-description"
+                type="text"
+                maxlength="255"
+                autocomplete="off"
+                [value]="description()"
+                [disabled]="!canUpdate()"
+                (input)="updateDescription($event)"
+              />
+            </label>
+
+            @if (canUpdate()) {
+              <div class="asset-toolbar">
+                <button
+                  type="button"
+                  class="secondary-button"
+                  data-action="save-photo-description"
+                  [disabled]="saving()"
+                  (click)="saveDescription($event)"
+                >
+                  Salvar descrição
+                </button>
+                <label class="asset-file">
+                  Substituir imagem
+                  <input
+                    id="product-photo-replace-file"
+                    type="file"
+                    accept="image/jpeg,.jpg,.jpeg"
+                    [disabled]="saving()"
+                    (change)="onReplaceFile($event)"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="danger-button"
+                  data-action="remove-photo"
+                  [disabled]="removing()"
+                  (click)="remove()"
+                >
+                  Remover foto
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (canUpdate()) {
+          <label class="asset-file">
+            Nova foto
+            <input
+              id="product-photo-new-file"
+              type="file"
+              accept="image/jpeg,.jpg,.jpeg"
+              [disabled]="saving()"
+              (change)="onNewFile($event)"
+            />
+          </label>
+        } @else {
+          <p class="form-note">Somente leitura: é necessário ter permissão de alteração de produto.</p>
+        }
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,185 @@
+<section class="page user-directory-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Usuários</h1>
+      <p class="page-description">Consulta e manutenção do catálogo global de usuários do Agilium.</p>
+    </div>
+    @if (!canManage()) {
+      <span class="readonly-badge">Somente leitura</span>
+    }
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="user-search">Buscar por nome, usuário ou e-mail</label>
+      <div class="search-controls">
+        <input
+          id="user-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="user-status-filter">Situação</label>
+      <select
+        id="user-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="active">Ativos</option>
+        <option value="inactive">Inativos</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="user-profile-filter">Perfil</label>
+      <select
+        id="user-profile-filter"
+        [value]="profileIdFilter()"
+        (change)="updateProfileFilter($event)"
+      >
+        <option value="">Todos</option>
+        @for (profile of profiles(); track profile.profileId) {
+          <option [value]="profile.profileId">{{ profile.description || '—' }}</option>
+        }
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando usuários...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar usuários.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar os usuários. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum usuário encontrado para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Nome</th>
+              <th scope="col">Usuário</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Perfil</th>
+              <th scope="col">Status</th>
+              @if (canManage()) {
+                <th scope="col">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.userId) {
+              <tr>
+                <td class="user-id">
+                  <a [routerLink]="['/users', user.userId]">{{ user.userId }}</a>
+                </td>
+                <td>{{ user.displayName || '—' }}</td>
+                <td>{{ user.userName }}</td>
+                <td>{{ user.email || '—' }}</td>
+                <td>{{ user.profileName || '—' }}</td>
+                <td>
+                  <span class="status" [class.status-active]="user.active">
+                    {{ user.active ? 'Ativo' : 'Inativo' }}
+                  </span>
+                </td>
+                @if (canManage()) {
+                  <td>
+                    <div class="row-actions">
+                      @if (canUpdate()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [attr.data-action-user]="user.userId"
+                          (click)="openEdit(user)"
+                        >
+                          Editar
+                        </button>
+                      }
+                      @if (canSetActive()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          [class.danger]="user.active"
+                          [disabled]="activeBusyId() === user.userId"
+                          [attr.data-active-user]="user.userId"
+                          (click)="toggleActive(user)"
+                        >
+                          {{ user.active ? 'Desativar' : 'Reativar' }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de usuários">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'usuário' : 'usuários' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (editingUser(); as user) {
+    <app-user-edit-dialog
+      [entry]="user"
+      [profiles]="profiles()"
+      (saved)="onUserSaved()"
+      (cancelled)="closeEdit()"
+    />
+  }
+</section>

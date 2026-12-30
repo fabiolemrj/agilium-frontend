@@ -1,0 +1,236 @@
+.sales-report-page {
+  .report-filters {
+    align-items: flex-end;
+  }
+
+  .report-filters .filter-field.date-field,
+  .report-filters .filter-field.turn-field {
+    flex: 0 1 150px;
+  }
+
+  .report-filters .filter-field input,
+  .report-filters .filter-field select {
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #dce5e7;
+    border-radius: 9px;
+    background: #fff;
+    color: #26363e;
+    font: inherit;
+  }
+
+  .report-filters .filter-field input:focus,
+  .report-filters .filter-field select:focus {
+    border-color: #168075;
+    outline: 3px solid rgb(22 128 117 / 14%);
+  }
+
+  .status-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .status-filter legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: #52636d;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .status-filter label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #465861;
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .status-filter .secondary-button {
+    font-size: 0.74rem;
+  }
+
+  .filter-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .report-results {
+    display: grid;
+    gap: 16px;
+  }
+
+  .report-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid #e1e8e9;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .report-company {
+    display: block;
+    color: #17212b;
+    font-family: Manrope, 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .report-title {
+    display: block;
+    margin-top: 2px;
+    color: #52636d;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .report-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    color: #6e7e86;
+    font-size: 0.78rem;
+  }
+
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .summary-card {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid #e1e8e9;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .summary-label {
+    color: #71808a;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .summary-value {
+    color: #17212b;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .currency-panel {
+    padding: 16px 18px;
+    border: 1px solid #e1e8e9;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .currency-panel h2 {
+    margin: 0 0 8px;
+    color: #17212b;
+    font-family: Manrope, 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+  }
+
+  .currency-panel .currency-table th,
+  .currency-panel .currency-table td {
+    padding: 8px 10px;
+  }
+
+  .report-table th,
+  .report-table td {
+    padding: 12px 12px;
+  }
+
+  .numeric {
+    text-align: right;
+  }
+
+  .sale-status {
+    font-weight: 700;
+  }
+
+  .sale-status-cancelled {
+    color: #b3261e;
+  }
+
+  tr.sale-detail-row > td {
+    padding: 0 12px 14px;
+    background: #f8fafb;
+    white-space: normal;
+  }
+
+  .sale-detail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+  }
+
+  .sale-detail-cancelled {
+    opacity: 0.85;
+  }
+
+  .detail-block h3 {
+    margin: 0 0 6px;
+    color: #52636d;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .detail-empty {
+    margin: 0;
+    color: #8a989f;
+    font-size: 0.78rem;
+  }
+
+  .detail-table {
+    border: 1px solid #e1e8e9;
+    border-radius: 10px;
+    background: #fff;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+  }
+
+  .detail-table th,
+  .detail-table td {
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    white-space: normal;
+  }
+
+  .detail-table th {
+    background: #f2f6f6;
+  }
+
+  .detail-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 620px) {
+    .report-filters {
+      align-items: stretch;
+    }
+
+    .report-filters .filter-field.date-field,
+    .report-filters .filter-field.turn-field {
+      flex: 1 1 100%;
+    }
+  }
+}

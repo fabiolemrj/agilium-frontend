@@ -1,0 +1,355 @@
+<section class="page sales-report-page">
+  <a class="back-link" routerLink="/reports">
+    <span aria-hidden="true">←</span> Relatórios
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">RELATÓRIOS</p>
+      <h1>{{ reportTitle() }}</h1>
+      <p class="page-description">
+        Relatório de vendas do PDV reproduzindo a lista legada do Manager, com filtros de período,
+        funcionário, situação e turno.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (state() === 'ready') {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="print-report"
+          (click)="printReport()"
+        >
+          Imprimir
+        </button>
+      }
+      <span class="readonly-badge">Somente leitura</span>
+    </div>
+  </header>
+
+  <form class="search-form report-filters" role="search" novalidate (submit)="submit($event)">
+    <div class="filter-field date-field">
+      <label for="sales-report-date-from">Data inicial</label>
+      <input
+        id="sales-report-date-from"
+        type="date"
+        [value]="dateFrom()"
+        (input)="updateDateFrom($event)"
+      />
+    </div>
+
+    <div class="filter-field date-field">
+      <label for="sales-report-date-to">Data final</label>
+      <input
+        id="sales-report-date-to"
+        type="date"
+        [value]="dateTo()"
+        (input)="updateDateTo($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="sales-report-employee">Funcionário</label>
+      <select id="sales-report-employee" (change)="updateEmployee($event)">
+        <option value="" [selected]="employeeId() === ''">Todos</option>
+        @for (employee of employees(); track employee.employeeId) {
+          <option [value]="employee.employeeId" [selected]="employeeId() === employee.employeeId">
+            {{ employee.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field turn-field">
+      <label for="sales-report-turn">Nº do turno</label>
+      <input
+        id="sales-report-turn"
+        type="number"
+        min="0"
+        step="1"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Todos"
+        [value]="turnNumber()"
+        (input)="updateTurnNumber($event)"
+      />
+    </div>
+
+    <fieldset class="status-filter">
+      <legend>Situação</legend>
+      <label>
+        <input
+          type="checkbox"
+          data-filter="status-active"
+          [checked]="statusActive()"
+          (change)="updateStatusActive($event)"
+        />
+        Ativa
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          data-filter="status-cancelled"
+          [checked]="statusCancelled()"
+          (change)="updateStatusCancelled($event)"
+        />
+        Cancelada
+      </label>
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="toggle-statuses"
+        (click)="toggleAllStatuses()"
+      >
+        Marcar / desmarcar todos
+      </button>
+    </fieldset>
+
+    <div class="filter-actions">
+      <button type="submit" class="primary-action" data-action="generate-report" [disabled]="state() === 'loading'">
+        Gerar relatório
+      </button>
+    </div>
+  </form>
+
+  @if (filterError()) {
+    <p class="action-message action-error" role="alert" data-filter-error>{{ filterError() }}</p>
+  }
+  @if (printError()) {
+    <p class="action-message action-error" role="alert" data-print-error>{{ printError() }}</p>
+  }
+
+  <section class="report-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando relatório...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para gerar este relatório.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível gerar o relatório. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (result(); as data) {
+      <header class="report-header">
+        <div>
+          <span class="report-company" data-report="company">{{ data.companyName ?? '—' }}</span>
+          <span class="report-title">Relatório de Vendas — {{ reportTypeLabel() }}</span>
+        </div>
+        <div class="report-meta">
+          <span>Período: {{ formatDate(data.dateFrom) }} a {{ formatDate(data.dateTo) }}</span>
+          <span>Data: {{ formatEmittedAt() }}</span>
+          <span>Página {{ data.page }} de {{ pageCount() }}</span>
+        </div>
+      </header>
+
+      <section class="summary-cards" aria-label="Totais do relatório">
+        <article class="summary-card">
+          <span class="summary-label">Quantidade</span>
+          <strong class="summary-value" data-summary="count">{{ data.summary.count }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Valor</span>
+          <strong class="summary-value" data-summary="amount">{{
+            formatMoney(data.summary.amount)
+          }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Acréscimos</span>
+          <strong class="summary-value" data-summary="increase">{{
+            formatMoney(data.summary.increase)
+          }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Descontos</span>
+          <strong class="summary-value" data-summary="discount">{{
+            formatMoney(data.summary.discount)
+          }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Devoluções</span>
+          <strong class="summary-value" data-summary="returned">{{
+            formatMoney(data.summary.returned)
+          }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Total</span>
+          <strong class="summary-value" data-summary="total">{{
+            formatMoney(data.summary.netTotal)
+          }}</strong>
+        </article>
+      </section>
+
+      @if (data.currencies.length > 0) {
+        <section class="currency-panel" aria-labelledby="currencies-title">
+          <h2 id="currencies-title">Detalhamento das Vendas por Moeda</h2>
+          <table class="currency-table">
+            <thead>
+              <tr>
+                <th scope="col">Moeda</th>
+                <th scope="col" class="numeric">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (currency of data.currencies; track currency.currencyName) {
+                <tr [attr.data-currency-row]="currency.currencyName">
+                  <td>{{ currency.currencyName }}</td>
+                  <td class="numeric">{{ formatMoney(currency.total) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      @if (state() === 'empty') {
+        <p class="state-message" data-state="empty" role="status">
+          Não existe dados para exibição desse relatório.
+        </p>
+      } @else {
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th scope="col">Seq.</th>
+                <th scope="col">Data / Hora</th>
+                <th scope="col">Situação</th>
+                <th scope="col" class="numeric">Valor</th>
+                <th scope="col" class="numeric">Acréscimos</th>
+                <th scope="col" class="numeric">Descontos</th>
+                <th scope="col" class="numeric">Devoluções</th>
+                <th scope="col" class="numeric">Total</th>
+                <th scope="col">Seq. Caixa</th>
+                <th scope="col">Operador</th>
+                <th scope="col">Ponto de Venda</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sale of data.items; track sale.saleId) {
+                <tr [attr.data-sale-row]="sale.saleId">
+                  <td class="code">{{ formatSaleNumber(sale.number) }}</td>
+                  <td class="numeric">{{ formatDateTime(sale.soldAt) }}</td>
+                  <td>
+                    <span
+                      class="sale-status"
+                      [class.sale-status-cancelled]="isCancelled(sale)"
+                      [attr.data-sale-status]="sale.status"
+                      [attr.title]="
+                        isCancelled(sale)
+                          ? 'Cancelada em ' +
+                            formatDateTime(sale.cancelledAt) +
+                            (sale.cancelledBy ? ' por ' + sale.cancelledBy : '')
+                          : null
+                      "
+                    >
+                      {{ statusLabel(sale.status) }}
+                    </span>
+                  </td>
+                  <td class="numeric">{{ formatMoney(sale.amount) }}</td>
+                  <td class="numeric">{{ formatMoney(sale.increase) }}</td>
+                  <td class="numeric">{{ formatMoney(sale.discount) }}</td>
+                  <td class="numeric">{{ formatMoney(sale.returned) }}</td>
+                  <td class="numeric">{{ formatMoney(sale.netTotal) }}</td>
+                  <td>{{ formatRegisterNumber(sale.registerNumber) }}</td>
+                  <td>{{ sale.operatorName ?? '—' }}</td>
+                  <td>{{ sale.pointOfSaleName ?? '—' }}</td>
+                </tr>
+
+                @if (detailed()) {
+                  <tr class="sale-detail-row" [attr.data-sale-detail]="sale.saleId">
+                    <td colspan="11">
+                      <div class="sale-detail" [class.sale-detail-cancelled]="isCancelled(sale)">
+                        <div class="detail-block">
+                          <h3>Itens</h3>
+                          @if (sale.items.length === 0) {
+                            <p class="detail-empty">Nenhum item ativo nesta venda.</p>
+                          } @else {
+                            <table class="detail-table">
+                              <thead>
+                                <tr>
+                                  <th scope="col">Seq.</th>
+                                  <th scope="col" class="numeric">Valor Unitário</th>
+                                  <th scope="col">Produto</th>
+                                  <th scope="col" class="numeric">Quantidade</th>
+                                  <th scope="col" class="numeric">Total</th>
+                                  <th scope="col">Situação</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (item of sale.items; track $index) {
+                                  <tr [attr.data-item-row]="$index">
+                                    <td class="code">{{ formatItemSequence(item.sequence) }}</td>
+                                    <td class="numeric">{{ formatMoney(item.unitPrice) }}</td>
+                                    <td>{{ item.productName ?? '—' }}</td>
+                                    <td class="numeric">{{ formatQuantity(item.quantity) }}</td>
+                                    <td class="numeric">{{ formatMoney(item.total) }}</td>
+                                    <td>{{ itemStatusLabel(item.status) }}</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          }
+                        </div>
+
+                        <div class="detail-block">
+                          <h3>Pagamentos</h3>
+                          @if (sale.payments.length === 0) {
+                            <p class="detail-empty">Nenhum pagamento registrado nesta venda.</p>
+                          } @else {
+                            <table class="detail-table">
+                              <thead>
+                                <tr>
+                                  <th scope="col">Moeda</th>
+                                  <th scope="col" class="numeric">Valor</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (payment of sale.payments; track $index) {
+                                  <tr [attr.data-payment-row]="$index">
+                                    <td>{{ payment.currencyName ?? '—' }}</td>
+                                    <td class="numeric">{{ formatMoney(payment.amount) }}</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          }
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Paginação do relatório">
+          <p>
+            {{ data.totalCount }} {{ data.totalCount === 1 ? 'venda' : 'vendas' }}
+            <span aria-hidden="true">·</span>
+            Página {{ data.page }} de {{ pageCount() }}
+          </p>
+          <div class="pagination-controls">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="data.page <= 1 || state() === 'loading'"
+              (click)="previousPage()"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Próxima página"
+              [disabled]="data.page >= pageCount() || state() === 'loading'"
+              (click)="nextPage()"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  </section>
+</section>

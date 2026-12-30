@@ -1,0 +1,49 @@
+.sales-table th,
+.sales-table td {
+  vertical-align: middle;
+}
+
+.sales-table .numeric,
+.sales-table .actions-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-table .wrap-cell {
+  white-space: normal;
+  min-width: 140px;
+}
+
+.sales-table .wrap-cell small {
+  display: block;
+  color: #829098;
+  font-size: 0.7rem;
+}
+
+.sales-table .date-cell {
+  white-space: nowrap;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.filter-field input[type='date'] {
+  min-height: 42px;
+  padding: 10px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+}

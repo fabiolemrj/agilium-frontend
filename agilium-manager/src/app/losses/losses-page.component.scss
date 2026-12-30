@@ -1,0 +1,37 @@
+.losses-page {
+  .search-form .filter-field {
+    flex: 0 1 150px;
+  }
+
+  .filter-field.date-field input {
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #dce5e7;
+    border-radius: 9px;
+    background: #fff;
+    color: #26363e;
+    font: inherit;
+  }
+
+  .filter-field.date-field input:focus {
+    border-color: #168075;
+    outline: 3px solid rgb(22 128 117 / 14%);
+  }
+
+  .movement {
+    font-weight: 700;
+  }
+
+  .movement-loss {
+    color: #b3261e;
+  }
+
+  .movement-surplus {
+    color: #21744f;
+  }
+
+  .observation-cell {
+    max-width: 320px;
+    white-space: normal;
+  }
+}

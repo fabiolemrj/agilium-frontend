@@ -1,0 +1,67 @@
+.inventory-counts-table th,
+.inventory-counts-table td {
+  vertical-align: middle;
+}
+
+.inventory-counts-table .description-cell {
+  min-width: 180px;
+  color: #17212b;
+  font-weight: 600;
+}
+
+.inventory-counts-table .numeric,
+.inventory-counts-table .actions-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid #dce8e7;
+  border-radius: 999px;
+  background: #f7fbfa;
+  color: #3c4f5a;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.status-running {
+  background: #e7f1fb;
+  color: #2b5f90;
+}
+
+.status-open {
+  background: #f6f1e3;
+  color: #7a6416;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  line-height: 0;
+}
+
+.actions-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}

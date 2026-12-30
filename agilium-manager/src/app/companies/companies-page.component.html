@@ -1,0 +1,120 @@
+<section class="page companies-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h1>Empresas e acessos</h1>
+      <p class="page-description">Empresas cadastradas e usuários autorizados por empresa.</p>
+    </div>
+    <span class="readonly-badge">Somente leitura</span>
+  </header>
+
+  <section class="companies-content" aria-live="polite">
+    @if (listState() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando empresas...</p>
+    } @else if (listState() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar empresas.
+      </p>
+    } @else if (listState() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar as empresas. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retryList()">
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (listState() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">Nenhuma empresa cadastrada.</p>
+    } @else {
+      <div class="company-workspace">
+        <nav class="company-list" aria-label="Empresas cadastradas">
+          @for (company of companies(); track company.companyId) {
+            <button
+              type="button"
+              class="company-option"
+              [class.selected]="company.companyId === selectedCompanyId()"
+              [attr.aria-pressed]="company.companyId === selectedCompanyId()"
+              (click)="selectCompany(company.companyId)"
+            >
+              <strong>{{ company.displayName || '—' }}</strong>
+              <span>
+                {{ company.authorizedUserCount }}
+                {{ company.authorizedUserCount === 1 ? 'usuário autorizado' : 'usuários autorizados' }}
+              </span>
+            </button>
+          }
+        </nav>
+
+        <section class="users-panel" aria-live="polite">
+          @if (usersState() === 'loading') {
+            <p class="state-message" data-users-state="loading" role="status">
+              Carregando usuários autorizados...
+            </p>
+          } @else if (usersState() === 'forbidden') {
+            <p class="state-message state-error" data-users-state="forbidden" role="alert">
+              Sem permissão para consultar os usuários desta empresa.
+            </p>
+          } @else if (usersState() === 'error') {
+            <div class="state-message state-error" data-users-state="error" role="alert">
+              <p>Não foi possível carregar os usuários autorizados. Tente novamente.</p>
+              <button type="button" class="secondary-button" (click)="retryUsers()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (usersState() === 'ready') {
+            @if (companyUsers(); as company) {
+              <header class="users-heading">
+                <div>
+                  <p class="eyebrow">USUÁRIOS AUTORIZADOS</p>
+                  <h2>{{ company.displayName || 'Empresa' }}</h2>
+                </div>
+                <span class="users-count">
+                  {{ company.users.length }}
+                  {{ company.users.length === 1 ? 'usuário' : 'usuários' }}
+                </span>
+              </header>
+
+              @if (company.users.length === 0) {
+                <p class="state-message" data-users-state="empty" role="status">
+                  Nenhum usuário autorizado para esta empresa.
+                </p>
+              } @else {
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Nome</th>
+                        <th scope="col">Usuário</th>
+                        <th scope="col">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (user of company.users; track user.userId) {
+                        <tr>
+                          <td class="user-id">
+                            <a [routerLink]="['/users', user.userId]">{{ user.userId }}</a>
+                          </td>
+                          <td>{{ user.displayName || '—' }}</td>
+                          <td>{{ user.userName || '—' }}</td>
+                          <td>
+                            <span class="status" [class.status-active]="user.active">
+                              {{ user.active ? 'Ativo' : 'Inativo' }}
+                            </span>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          }
+        </section>
+      </div>
+    }
+  </section>
+</section>

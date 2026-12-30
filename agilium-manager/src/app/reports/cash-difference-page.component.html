@@ -1,0 +1,195 @@
+<section class="page cash-difference-page">
+  <a class="back-link" routerLink="/reports">
+    <span aria-hidden="true">←</span> Relatórios
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">RELATÓRIOS</p>
+      <h1>Diferença de Caixa</h1>
+      <p class="page-description">
+        Caixas fechados no período com diferença de fechamento, classificados como Faltando ou
+        Sobrando, reproduzindo o relatório legado.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (state() === 'ready') {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="print-report"
+          (click)="printReport()"
+        >
+          Imprimir
+        </button>
+      }
+      <span class="readonly-badge">Somente leitura</span>
+    </div>
+  </header>
+
+  <form class="search-form report-filters" role="search" novalidate (submit)="submit($event)">
+    <div class="filter-field date-field">
+      <label for="cash-difference-date-from">Data de fechamento inicial</label>
+      <input
+        id="cash-difference-date-from"
+        type="date"
+        [value]="dateFrom()"
+        (input)="updateDateFrom($event)"
+      />
+    </div>
+
+    <div class="filter-field date-field">
+      <label for="cash-difference-date-to">Data de fechamento final</label>
+      <input
+        id="cash-difference-date-to"
+        type="date"
+        [value]="dateTo()"
+        (input)="updateDateTo($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="cash-difference-employee">Funcionário</label>
+      <select id="cash-difference-employee" (change)="updateEmployee($event)">
+        <option value="" [selected]="employeeId() === ''">Todos</option>
+        @for (employee of employees(); track employee.employeeId) {
+          <option [value]="employee.employeeId" [selected]="employeeId() === employee.employeeId">
+            {{ employee.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button
+        type="submit"
+        class="primary-action"
+        data-action="generate-report"
+        [disabled]="state() === 'loading'"
+      >
+        Gerar relatório
+      </button>
+    </div>
+  </form>
+
+  @if (filterError()) {
+    <p class="action-message action-error" role="alert" data-filter-error>{{ filterError() }}</p>
+  }
+  @if (printError()) {
+    <p class="action-message action-error" role="alert" data-print-error>{{ printError() }}</p>
+  }
+
+  <section class="report-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando relatório...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para gerar este relatório.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível gerar o relatório. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (result(); as data) {
+      <header class="report-header">
+        <div>
+          <span class="report-company" data-report="company">{{ data.companyName ?? '—' }}</span>
+          <span class="report-title">Relatório de Diferença de Caixa</span>
+        </div>
+        <div class="report-meta">
+          <span>Período: {{ formatDate(data.dateFrom) }} a {{ formatDate(data.dateTo) }}</span>
+          <span>Data: {{ formatEmittedAt() }}</span>
+          <span>Página {{ data.page }} de {{ pageCount() }}</span>
+        </div>
+      </header>
+
+      <section class="summary-cards" aria-label="Totais do relatório">
+        <article class="summary-card">
+          <span class="summary-label">Caixas</span>
+          <strong class="summary-value" data-summary="count">{{ data.summary.registerCount }}</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Faltando</span>
+          <strong class="summary-value" data-summary="missing">
+            {{ data.summary.missingCount }} · {{ formatMoney(data.summary.totalMissing) }}
+          </strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Sobrando</span>
+          <strong class="summary-value" data-summary="surplus">
+            {{ data.summary.surplusCount }} · {{ formatMoney(data.summary.totalSurplus) }}
+          </strong>
+        </article>
+      </section>
+
+      @if (state() === 'empty') {
+        <p class="state-message" data-state="empty" role="status">
+          Não existe dados para exibição desse relatório.
+        </p>
+      } @else {
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th scope="col">Sequencial</th>
+                <th scope="col">Operador</th>
+                <th scope="col" class="numeric">Valor</th>
+                <th scope="col">Classificação</th>
+                <th scope="col">Data/hora Abert.</th>
+                <th scope="col">Data/hora Fech.</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.items; track item.cashRegisterId) {
+                <tr [attr.data-register-row]="item.cashRegisterId">
+                  <td class="code">{{ formatRegisterNumber(item.registerNumber) }}</td>
+                  <td>{{ item.operatorName ?? '—' }}</td>
+                  <td class="numeric">{{ formatMoney(item.amount) }}</td>
+                  <td>
+                    <span
+                      class="classification"
+                      [class.classification-missing]="isMissing(item)"
+                      [class.classification-surplus]="!isMissing(item)"
+                      [attr.data-classification]="item.type"
+                    >
+                      {{ item.classification }}
+                    </span>
+                  </td>
+                  <td class="numeric">{{ formatDateTime(item.openedAt) }}</td>
+                  <td class="numeric">{{ formatDateTime(item.closedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Paginação do relatório">
+          <p>
+            {{ data.totalCount }} {{ data.totalCount === 1 ? 'caixa' : 'caixas' }}
+            <span aria-hidden="true">·</span>
+            Página {{ data.page }} de {{ pageCount() }}
+          </p>
+          <div class="pagination-controls">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="data.page <= 1 || state() === 'loading'"
+              (click)="previousPage()"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Próxima página"
+              [disabled]="data.page >= pageCount() || state() === 'loading'"
+              (click)="nextPage()"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  </section>
+</section>

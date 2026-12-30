@@ -1,0 +1,74 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="shift-close-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Fechamento de turno" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="shift-close-title">Fechar turno</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (formError()) {
+        <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+      }
+
+      <dl class="shift-summary" data-shift-summary>
+        <div>
+          <dt>Empresa</dt>
+          <dd data-shift-field="company">{{ shift().companyName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Nº do Turno</dt>
+          <dd data-shift-field="number">{{ shift().number ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Data do Turno</dt>
+          <dd data-shift-field="date">{{ formatDate(shift().date) }}</dd>
+        </div>
+        <div>
+          <dt>Usuário de Abertura</dt>
+          <dd data-shift-field="openedBy">{{ shift().openedBy || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Data/Hora de Início</dt>
+          <dd data-shift-field="openedAt">{{ formatDateTime(shift().openedAt) }}</dd>
+        </div>
+      </dl>
+
+      <div class="form-grid">
+        <label>
+          Observações do fechamento
+          <textarea
+            id="shift-close-observations"
+            rows="4"
+            autocomplete="off"
+            [attr.maxlength]="observationsMaxLength"
+            [value]="observations()"
+            (input)="updateObservations($event)"
+          ></textarea>
+        </label>
+      </div>
+
+      <p class="form-note">
+        As observações aceitam até {{ observationsMaxLength }} caracteres. O turno só pode ser
+        fechado quando não houver caixa aberto vinculado a ele.
+      </p>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" [disabled]="saving()" data-action="confirm-close">
+          {{ saving() ? 'Fechando...' : 'Fechar turno' }}
+        </button>
+        <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

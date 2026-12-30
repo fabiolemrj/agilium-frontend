@@ -1,0 +1,41 @@
+.vouchers-page {
+  .search-form .filter-field {
+    flex: 0 1 170px;
+  }
+
+  .filter-field.date-field input {
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #dce5e7;
+    border-radius: 9px;
+    background: #fff;
+    color: #26363e;
+    font: inherit;
+  }
+
+  .filter-field.date-field input:focus {
+    border-color: #168075;
+    outline: 3px solid rgb(22 128 117 / 14%);
+  }
+
+  .voucher-status {
+    font-weight: 700;
+  }
+
+  .voucher-status-active {
+    color: #1d4ed8;
+  }
+
+  .voucher-status-used {
+    color: #21744f;
+  }
+
+  .voucher-status-cancelled {
+    color: #b3261e;
+  }
+
+  .barcode {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+}

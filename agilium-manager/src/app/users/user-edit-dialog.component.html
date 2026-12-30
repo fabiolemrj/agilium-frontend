@@ -1,0 +1,121 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="user-form-title"
+    tabindex="-1"
+  >
+    <form class="user-form" aria-label="Dados do usuário" novalidate (submit)="submit($event)">
+      <header class="user-form-heading">
+        <h2 id="user-form-title">Editar usuário</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar formulário"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (formError()) {
+        <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+      }
+
+      <div class="user-form-grid">
+        <label class="wide-field">
+          Nome
+          <input
+            id="user-form-display-name"
+            type="text"
+            maxlength="50"
+            autocomplete="off"
+            [value]="displayName()"
+            [attr.aria-invalid]="fieldError('displayName') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('displayName') ? 'user-form-display-name-error' : null"
+            (input)="updateField('displayName', $event)"
+          />
+          @if (fieldError('displayName')) {
+            <span class="field-error" id="user-form-display-name-error" data-field-error="displayName">
+              {{ fieldError('displayName') }}
+            </span>
+          }
+        </label>
+
+        <label>
+          Usuário
+          <input
+            id="user-form-user-name"
+            type="text"
+            maxlength="20"
+            autocomplete="off"
+            [value]="userName()"
+            [attr.aria-invalid]="fieldError('userName') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('userName') ? 'user-form-user-name-error' : null"
+            (input)="updateField('userName', $event)"
+          />
+          @if (fieldError('userName')) {
+            <span class="field-error" id="user-form-user-name-error" data-field-error="userName">
+              {{ fieldError('userName') }}
+            </span>
+          }
+        </label>
+
+        <label>
+          E-mail (opcional)
+          <input
+            id="user-form-email"
+            type="email"
+            maxlength="100"
+            autocomplete="off"
+            [value]="email()"
+            [attr.aria-invalid]="fieldError('email') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('email') ? 'user-form-email-error' : null"
+            (input)="updateField('email', $event)"
+          />
+          @if (fieldError('email')) {
+            <span class="field-error" id="user-form-email-error" data-field-error="email">
+              {{ fieldError('email') }}
+            </span>
+          }
+        </label>
+
+        <label class="wide-field">
+          Perfil
+          <select
+            id="user-form-profile"
+            [value]="profileId()"
+            [attr.aria-invalid]="fieldError('profileId') ? 'true' : null"
+            [attr.aria-describedby]="fieldError('profileId') ? 'user-form-profile-error' : null"
+            (change)="updateField('profileId', $event)"
+          >
+            <option value="" disabled>Selecione</option>
+            @for (profile of profileOptions(); track profile.profileId) {
+              <option [value]="profile.profileId">{{ profile.description || profile.profileId }}</option>
+            }
+          </select>
+          @if (fieldError('profileId')) {
+            <span class="field-error" id="user-form-profile-error" data-field-error="profileId">
+              {{ fieldError('profileId') }}
+            </span>
+          }
+        </label>
+      </div>
+
+      <p class="form-note">
+        A senha não é alterada por este formulário.
+      </p>
+
+      <div class="user-form-actions">
+        <button type="submit" class="primary-button" [disabled]="saving()">
+          {{ saving() ? 'Salvando...' : 'Salvar' }}
+        </button>
+        <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

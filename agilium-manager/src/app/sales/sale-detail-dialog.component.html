@@ -1,0 +1,406 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sale-detail-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="sale-detail-title">Detalhes da venda</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar detalhes da venda"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ saleLabel() }}</p>
+
+      @if (detailState() === 'loading') {
+        <p class="loading-state" data-sale-detail="loading" role="status">Carregando venda...</p>
+      } @else if (detailState() === 'forbidden') {
+        <p class="form-error" data-sale-detail="forbidden" role="alert">
+          Sem permissão para consultar vendas.
+        </p>
+      } @else if (detailState() === 'error') {
+        <p class="form-error" data-sale-detail="error" role="alert">
+          Não foi possível carregar a venda.
+        </p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="retryDetail()">
+            Tentar novamente
+          </button>
+        </div>
+      } @else if (detail(); as sale) {
+        <dl class="sale-summary">
+          <div>
+            <dt>Situação</dt>
+            <dd>
+              <span class="status" [class.status-active]="sale.status === activeStatus">
+                {{ statusLabel(sale.status) }}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>Data / hora</dt>
+            <dd>{{ formatDateTime(sale.soldAt) }}</dd>
+          </div>
+          <div>
+            <dt>Cliente</dt>
+            <dd>{{ sale.customerName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>CPF / CNPJ</dt>
+            <dd>{{ sale.customerDocument || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Operador do caixa</dt>
+            <dd>{{ sale.operatorName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Ponto de venda</dt>
+            <dd>{{ sale.pointOfSaleName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Caixa</dt>
+            <dd>
+              {{ sale.registerNumber ?? '—' }} · {{ registerStatusLabel(sale.registerStatus) }}
+            </dd>
+          </div>
+          <div>
+            <dt>Turno</dt>
+            <dd>
+              @if (sale.turnNumber !== null) {
+                Nº {{ sale.turnNumber }} · {{ formatDateTime(sale.turnDate) }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Origem</dt>
+            <dd>{{ originLabel(sale.origin) }}</dd>
+          </div>
+          <div>
+            <dt>Emissão fiscal</dt>
+            <dd>{{ emissionLabel(sale.emissionStatus) }}</dd>
+          </div>
+          <div>
+            <dt>Documento fiscal</dt>
+            <dd>
+              {{ documentTypeLabel(sale.fiscalDocumentType) }}
+              @if (sale.fiscalNumber !== null) {
+                · Nº {{ sale.fiscalNumber }}
+              }
+              @if (sale.fiscalSeries) {
+                · Série {{ sale.fiscalSeries }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Chave de acesso</dt>
+            <dd class="break-cell">{{ sale.accessKey || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Valor da venda</dt>
+            <dd>{{ formatPrice(sale.amount) }}</dd>
+          </div>
+          <div>
+            <dt>Acréscimos</dt>
+            <dd>{{ formatPrice(sale.increase) }}</dd>
+          </div>
+          <div>
+            <dt>Descontos</dt>
+            <dd>{{ formatPrice(sale.discount) }}</dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd>{{ formatPrice(sale.total) }}</dd>
+          </div>
+          <div>
+            <dt>Devolvido</dt>
+            <dd>{{ formatPrice(sale.returned) }}</dd>
+          </div>
+          <div>
+            <dt>Total líquido</dt>
+            <dd>{{ formatPrice(sale.netTotal) }}</dd>
+          </div>
+          @if (sale.complementaryInfo) {
+            <div class="wide-summary">
+              <dt>Informação complementar</dt>
+              <dd>{{ sale.complementaryInfo }}</dd>
+            </div>
+          }
+          @if (sale.status !== activeStatus) {
+            <div>
+              <dt>Cancelada por</dt>
+              <dd>{{ sale.cancelledBy || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Cancelada em</dt>
+              <dd>{{ formatDateTime(sale.cancelledAt) }}</dd>
+            </div>
+            <div class="wide-summary">
+              <dt>Motivo do cancelamento</dt>
+              <dd>{{ sale.cancelReason || '—' }}</dd>
+            </div>
+          }
+        </dl>
+
+        <div class="form-tabs" role="tablist" aria-label="Recursos da venda">
+          @for (item of visibleTabs(); track item.key) {
+            <button
+              type="button"
+              role="tab"
+              class="form-tab"
+              [attr.data-tab]="item.key"
+              [class.active]="activeTab() === item.key"
+              [attr.aria-selected]="activeTab() === item.key"
+              (click)="selectTab(item.key)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+
+        @if (activeTab() === 'items') {
+          <div role="tabpanel" data-panel="items" aria-label="Itens da venda">
+            <form class="items-search" role="search" (submit)="submitItemsSearch($event)">
+              <label for="sale-items-search">Buscar itens por código ou produto</label>
+              <div class="search-controls">
+                <input
+                  id="sale-items-search"
+                  type="search"
+                  maxlength="100"
+                  autocomplete="off"
+                  [value]="itemsSearch()"
+                  (input)="updateItemsSearch($event)"
+                />
+                <button type="submit" [disabled]="itemPage().state === 'loading'">Buscar</button>
+              </div>
+            </form>
+
+            @if (itemPage().state === 'loading') {
+              <p class="loading-state" data-items="loading" role="status">Carregando itens...</p>
+            } @else if (itemPage().state === 'forbidden') {
+              <p class="form-error" data-items="forbidden" role="alert">
+                Sem permissão para consultar os itens da venda.
+              </p>
+            } @else if (itemPage().state === 'error') {
+              <p class="form-error" data-items="error" role="alert">
+                Não foi possível carregar os itens da venda.
+              </p>
+              <div class="form-actions">
+                <button type="button" class="secondary-button" (click)="retryItems()">
+                  Tentar novamente
+                </button>
+              </div>
+            } @else if (itemPage().state === 'empty') {
+              <p class="record-empty" data-items="empty" role="status">
+                Nenhum item encontrado nesta venda.
+              </p>
+            } @else {
+              <div class="record-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="numeric">Seq.</th>
+                      <th scope="col">Código</th>
+                      <th scope="col">Produto</th>
+                      <th scope="col" class="numeric">Quantidade</th>
+                      <th scope="col" class="numeric">Valor unitário</th>
+                      <th scope="col" class="numeric">Valor do item</th>
+                      <th scope="col" class="numeric">Acréscimos</th>
+                      <th scope="col" class="numeric">Descontos</th>
+                      <th scope="col" class="numeric">Total</th>
+                      <th scope="col">Situação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of itemPage().items; track item.id) {
+                      <tr [attr.data-sale-item]="item.id">
+                        <td class="numeric">{{ item.sequence }}</td>
+                        <td class="code">{{ item.productCode || '—' }}</td>
+                        <td>{{ item.productName || '—' }}</td>
+                        <td class="numeric">{{ formatQuantity(item.quantity) }}</td>
+                        <td class="numeric">{{ formatPrice(item.unitPrice) }}</td>
+                        <td class="numeric">{{ formatPrice(item.itemAmount) }}</td>
+                        <td class="numeric">{{ formatPrice(item.increase) }}</td>
+                        <td class="numeric">{{ formatPrice(item.discount) }}</td>
+                        <td class="numeric">{{ formatPrice(item.total) }}</td>
+                        <td>{{ itemStatusLabel(item.status) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <nav class="pagination record-pagination" aria-label="Paginação de itens da venda">
+                <p>
+                  {{ itemPage().totalCount }}
+                  {{ itemPage().totalCount === 1 ? 'item' : 'itens' }}
+                  <span aria-hidden="true">·</span>
+                  Página {{ itemPage().page }} de {{ pageCount() }}
+                </p>
+                <div class="pagination-controls">
+                  <button
+                    type="button"
+                    aria-label="Página anterior"
+                    [disabled]="itemPage().page <= 1 || itemPage().state === 'loading'"
+                    (click)="previousPage()"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Próxima página"
+                    [disabled]="itemPage().page >= pageCount() || itemPage().state === 'loading'"
+                    (click)="nextPage()"
+                  >
+                    ›
+                  </button>
+                </div>
+              </nav>
+            }
+          </div>
+        }
+
+        @if (activeTab() === 'payments') {
+          <div role="tabpanel" data-panel="payments" aria-label="Pagamentos">
+            @if (paymentsState() === 'loading') {
+              <p class="loading-state" data-payments="loading" role="status">
+                Carregando pagamentos...
+              </p>
+            } @else if (paymentsState() === 'forbidden') {
+              <p class="form-error" data-payments="forbidden" role="alert">
+                Sem permissão para consultar os pagamentos da venda.
+              </p>
+            } @else if (paymentsState() === 'error') {
+              <p class="form-error" data-payments="error" role="alert">
+                Não foi possível carregar os pagamentos da venda.
+              </p>
+            } @else if (paymentsState() === 'empty') {
+              <p class="record-empty" data-payments="empty" role="status">
+                Nenhum pagamento registrado nesta venda.
+              </p>
+            } @else {
+              <div class="record-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Moeda</th>
+                      <th scope="col">Vale</th>
+                      <th scope="col" class="numeric">Valor pago</th>
+                      <th scope="col" class="numeric">Troco</th>
+                      <th scope="col" class="numeric">Parcelas</th>
+                      <th scope="col">NSU</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (payment of payments(); track payment.id) {
+                      <tr [attr.data-sale-payment]="payment.id">
+                        <td>{{ payment.currencyName || '—' }}</td>
+                        <td>{{ payment.voucherCode || '—' }}</td>
+                        <td class="numeric">{{ formatPrice(payment.paid) }}</td>
+                        <td class="numeric">{{ formatPrice(payment.change) }}</td>
+                        <td class="numeric">{{ payment.installments ?? '—' }}</td>
+                        <td>{{ payment.nsu || '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+
+        @if (activeTab() === 'fiscal') {
+          <div role="tabpanel" data-panel="fiscal" aria-label="Fiscal">
+            @if (fiscalState() === 'loading') {
+              <p class="loading-state" data-fiscal="loading" role="status">
+                Carregando dados fiscais...
+              </p>
+            } @else if (fiscalState() === 'forbidden') {
+              <p class="form-error" data-fiscal="forbidden" role="alert">
+                Sem permissão para consultar os dados fiscais da venda.
+              </p>
+            } @else if (fiscalState() === 'error') {
+              <p class="form-error" data-fiscal="error" role="alert">
+                Não foi possível carregar os dados fiscais da venda.
+              </p>
+            } @else if (fiscalState() === 'empty') {
+              <p class="record-empty" data-fiscal="empty" role="status">
+                Esta venda não possui documento fiscal emitido.
+              </p>
+            } @else if (fiscal(); as info) {
+              <dl class="sale-fiscal">
+                <div>
+                  <dt>Documento</dt>
+                  <dd>
+                    {{ info.documentType !== null ? documentTypeLabel(info.documentType) : '—' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Situação do documento</dt>
+                  <dd>{{ fiscalStatusLabel(info.fiscalStatus) }}</dd>
+                </div>
+                <div>
+                  <dt>Data de emissão</dt>
+                  <dd>{{ formatDateTime(info.issuedAt) }}</dd>
+                </div>
+                <div>
+                  <dt>Número / série</dt>
+                  <dd>
+                    {{ info.fiscalNumber ?? '—' }} / {{ info.fiscalSeries || '—' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Chave de acesso</dt>
+                  <dd class="break-cell">{{ info.accessKey || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>XML</dt>
+                  <dd>{{ info.hasXml ? 'Disponível' : 'Não disponível' }}</dd>
+                </div>
+              </dl>
+            }
+          </div>
+        }
+
+        @if (activeTab() === 'receipt') {
+          <div role="tabpanel" data-panel="receipt" aria-label="Espelho da venda">
+            @if (receiptState() === 'loading') {
+              <p class="loading-state" data-receipt="loading" role="status">
+                Carregando espelho...
+              </p>
+            } @else if (receiptState() === 'forbidden') {
+              <p class="form-error" data-receipt="forbidden" role="alert">
+                Sem permissão para visualizar o espelho da venda.
+              </p>
+            } @else if (receiptState() === 'error') {
+              <p class="form-error" data-receipt="error" role="alert">
+                Não foi possível carregar o espelho da venda.
+              </p>
+            } @else if (receiptState() === 'empty') {
+              <p class="record-empty" data-receipt="empty" role="status">
+                Venda com espelho não gravado no banco de dados.
+              </p>
+            } @else {
+              <pre class="receipt-text" data-receipt="text">{{ receipt() }}</pre>
+            }
+          </div>
+        }
+
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

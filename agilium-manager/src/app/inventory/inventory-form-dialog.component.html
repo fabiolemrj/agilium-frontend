@@ -1,0 +1,112 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inventory-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do estoque" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="inventory-form-title">{{ isEdit() ? 'Editar estoque' : 'Novo estoque' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando estoque...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-grid">
+          <label class="wide-field">
+            Descrição
+            <input
+              id="inventory-form-description"
+              type="text"
+              maxlength="50"
+              autocomplete="off"
+              [value]="form().description"
+              [attr.aria-invalid]="fieldError('description') ? 'true' : null"
+              (input)="updateField('description', $event)"
+            />
+            @if (fieldError('description')) {
+              <span class="field-error" data-field-error="description">{{
+                fieldError('description')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo de estoque
+            <select id="inventory-form-type" (change)="updateField('type', $event)">
+              @for (item of types; track item.value) {
+                <option [value]="item.value" [selected]="form().type === item.value.toString()">
+                  {{ item.label }}
+                </option>
+              }
+            </select>
+            @if (fieldError('type')) {
+              <span class="field-error" data-field-error="type">{{ fieldError('type') }}</span>
+            }
+          </label>
+
+          <label>
+            Situação
+            <select id="inventory-form-status" (change)="updateField('status', $event)">
+              <option value="1" [selected]="form().status === '1'">Ativo</option>
+              <option value="0" [selected]="form().status === '0'">Inativo</option>
+            </select>
+            @if (fieldError('status')) {
+              <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+            }
+          </label>
+
+          @if (showsCapacity()) {
+            <label>
+              Capacidade
+              <input
+                id="inventory-form-capacity"
+                type="text"
+                inputmode="decimal"
+                maxlength="12"
+                autocomplete="off"
+                [value]="form().capacity"
+                [attr.aria-invalid]="fieldError('capacity') ? 'true' : null"
+                (input)="updateField('capacity', $event)"
+              />
+              @if (fieldError('capacity')) {
+                <span class="field-error" data-field-error="capacity">{{
+                  fieldError('capacity')
+                }}</span>
+              }
+            </label>
+          }
+        </div>
+
+        <p class="form-note">
+          A capacidade só é exibida para estoques do tipo Combustível, como no cadastro legado. O
+          estoque pertence à empresa da sessão.
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

@@ -1,0 +1,168 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog record-dialog purchase-records-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="purchase-records-title"
+    tabindex="-1"
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="purchase-records-title">Sublistas da compra</h2>
+        <button type="button" class="modal-close" aria-label="Fechar sublistas" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      <p class="record-subtitle">{{ purchaseLabel() }}</p>
+
+      <div class="form-tabs" role="tablist" aria-label="Sublistas da compra">
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="items"
+          [class.active]="activeTab() === 'items'"
+          [attr.aria-selected]="activeTab() === 'items'"
+          (click)="selectTab('items')"
+        >
+          Itens da compra
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="form-tab"
+          data-tab="fiscal"
+          [class.active]="activeTab() === 'fiscal'"
+          [attr.aria-selected]="activeTab() === 'fiscal'"
+          (click)="selectTab('fiscal')"
+        >
+          Fiscal / NFe
+        </button>
+      </div>
+
+      @if (activeTab() === 'items') {
+        <div role="tabpanel" data-panel="items" aria-label="Itens da compra">
+          @if (itemsState() === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando itens da compra...
+            </p>
+          } @else if (itemsState() === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar os itens da compra.
+            </p>
+          } @else if (itemsState() === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar os itens da compra.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (itemsState() === 'empty') {
+            <p class="record-empty" data-records="empty" role="status">
+              Esta compra não possui itens.
+            </p>
+          } @else {
+            <div class="record-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Descrição NF</th>
+                    <th scope="col">Un.</th>
+                    <th scope="col" class="numeric">Qtd.</th>
+                    <th scope="col" class="numeric">Relação</th>
+                    <th scope="col" class="numeric">Valor unit.</th>
+                    <th scope="col" class="numeric">Custo unit.</th>
+                    <th scope="col" class="numeric">Total</th>
+                    <th scope="col">Estoque</th>
+                    <th scope="col">CFOP</th>
+                    <th scope="col">EAN</th>
+                    <th scope="col" class="numeric">Novo preço</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of items(); track row.itemId) {
+                    <tr [attr.data-purchase-item]="row.itemId">
+                      <td>
+                        @if (row.productId) {
+                          <span class="product-cell">
+                            <span class="code">{{ row.productCode }}</span>
+                            {{ row.productName }}
+                          </span>
+                        } @else {
+                          <span class="type-tag type-tag-pending">Produto não cadastrado</span>
+                        }
+                        @if (row.productStatus === pendingProductStatus) {
+                          <span class="type-tag type-tag-pending-soft">Pendente</span>
+                        }
+                      </td>
+                      <td>{{ row.description || '—' }}</td>
+                      <td>{{ row.unit }}</td>
+                      <td class="numeric">{{ formatQuantity(row.quantity) }}</td>
+                      <td class="numeric">{{ formatQuantity(row.relation) }}</td>
+                      <td class="numeric">{{ formatPrice(row.unitPrice) }}</td>
+                      <td class="numeric">{{ formatPrice(row.costPrice) }}</td>
+                      <td class="numeric">{{ formatPrice(row.total) }}</td>
+                      <td>{{ row.stockName || '—' }}</td>
+                      <td>{{ row.cfop }}</td>
+                      <td>{{ row.ean || '—' }}</td>
+                      <td class="numeric">
+                        {{ row.newSalePrice > 0 ? formatPrice(row.newSalePrice) : '—' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'fiscal') {
+        <div role="tabpanel" data-panel="fiscal" aria-label="Fiscal / NFe">
+          @if (fiscalState() === 'loading') {
+            <p class="loading-state" data-records="loading" role="status">
+              Carregando dados fiscais...
+            </p>
+          } @else if (fiscalState() === 'forbidden') {
+            <p class="form-error" data-records="forbidden" role="alert">
+              Sem permissão para consultar os dados fiscais.
+            </p>
+          } @else if (fiscalState() === 'error') {
+            <p class="form-error" data-records="error" role="alert">
+              Não foi possível carregar os dados fiscais.
+            </p>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" (click)="retry()">
+                Tentar novamente
+              </button>
+            </div>
+          } @else if (fiscal(); as info) {
+            <dl class="fiscal-card" data-fiscal>
+              <dt>Manifesto do destinatário</dt>
+              <dd>{{ manifestStatusLabel(info.manifestStatus) }}</dd>
+              <dt>XML da NFe</dt>
+              <dd>{{ info.hasXml ? 'XML recebido e armazenado' : 'Sem XML armazenado' }}</dd>
+              <dt>Chave de acesso</dt>
+              <dd class="fiscal-key">{{ info.invoiceKey || '—' }}</dd>
+              <dt>Nº da nota fiscal</dt>
+              <dd>{{ info.invoiceNumber || '—' }}</dd>
+              <dt>Série da nota fiscal</dt>
+              <dd>{{ info.invoiceSerie || '—' }}</dd>
+              <dt>Data da nota fiscal</dt>
+              <dd>{{ formatDate(info.invoiceDate) }}</dd>
+            </dl>
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>

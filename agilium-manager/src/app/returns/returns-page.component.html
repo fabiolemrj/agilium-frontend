@@ -1,0 +1,231 @@
+<section class="page returns-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">OPERAÇÕES</p>
+      <h1>Devoluções</h1>
+      <p class="page-description">
+        Devolução de produtos por venda, com entrada de estoque, cancelamento e vale troca.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button type="button" class="primary-action" data-action="new-return" (click)="openCreate()">
+          Nova devolução
+        </button>
+      }
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="return-search">Buscar por código, cliente ou motivo da devolução</label>
+      <div class="search-controls">
+        <input
+          id="return-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" [disabled]="state() === 'loading'">Buscar</button>
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="return-status-filter">Situação</label>
+      <select
+        id="return-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Aberta</option>
+        <option value="2">Realizada</option>
+        <option value="0">Cancelada</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando devoluções...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar devoluções.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar as devoluções. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="retry()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhuma devolução encontrada para esta consulta.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="returns-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Data / hora</th>
+              <th scope="col">Venda</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Motivo</th>
+              <th scope="col" class="numeric">Valor</th>
+              <th scope="col">Vale</th>
+              <th scope="col" class="actions-heading">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of returns(); track row.returnId) {
+              <tr [attr.data-return-row]="row.returnId">
+                <td class="code">{{ row.code }}</td>
+                <td>
+                  <span
+                    class="status"
+                    [class.status-open]="row.status === openStatus"
+                    [class.status-active]="row.status === realizedStatus"
+                    [class.status-cancelled]="row.status !== openStatus && row.status !== realizedStatus"
+                  >
+                    {{ statusLabel(row.status) }}
+                  </span>
+                </td>
+                <td class="date-cell">{{ formatDateTime(row.createdAt) }}</td>
+                <td class="sale-cell">
+                  <span>{{ saleLabel(row) }}</span>
+                  <small>{{ formatDateTime(row.saleAt) }}</small>
+                </td>
+                <td class="wrap-cell">{{ row.clientName || '—' }}</td>
+                <td class="wrap-cell">{{ row.reasonName || '—' }}</td>
+                <td class="numeric">{{ formatPrice(row.total) }}</td>
+                <td class="voucher-cell">{{ row.voucherCode || '—' }}</td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    @if (row.status === openStatus && canUpdate()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [disabled]="busyId() === row.returnId"
+                        [attr.data-edit-return]="row.returnId"
+                        (click)="openEdit(row)"
+                      >
+                        Editar
+                      </button>
+                    }
+                    @if (row.status === openStatus && canRealize()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [disabled]="busyId() === row.returnId"
+                        [attr.data-realize-return]="row.returnId"
+                        (click)="realize(row)"
+                      >
+                        Realizar
+                      </button>
+                    }
+                    @if (row.status === openStatus && canCancel()) {
+                      <button
+                        type="button"
+                        class="row-button danger"
+                        [disabled]="busyId() === row.returnId"
+                        [attr.data-cancel-return]="row.returnId"
+                        (click)="cancelReturn(row)"
+                      >
+                        Cancelar
+                      </button>
+                    }
+                    @if (row.status === realizedStatus && !row.voucherId && canVoucher()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        title="Gerar vale troca"
+                        [disabled]="busyId() === row.returnId"
+                        [attr.data-voucher-return]="row.returnId"
+                        (click)="generateVoucher(row)"
+                      >
+                        Vale
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="row-button actions-trigger"
+                      [attr.title]="'Sublistas da devolução: ' + row.code"
+                      [attr.aria-label]="'Sublistas da devolução ' + row.code"
+                      [attr.data-return-records]="row.returnId"
+                      (click)="openRecords(row)"
+                    >
+                      <svg class="actions-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <circle cx="8" cy="3" r="1.4" />
+                        <circle cx="8" cy="8" r="1.4" />
+                        <circle cx="8" cy="13" r="1.4" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <nav class="pagination" aria-label="Paginação de devoluções">
+    <p>
+      {{ totalCount() }} {{ totalCount() === 1 ? 'devolução' : 'devoluções' }}
+      <span aria-hidden="true">·</span>
+      Página {{ page() }} de {{ pageCount() }}
+    </p>
+    <div class="pagination-controls">
+      <button
+        type="button"
+        aria-label="Página anterior"
+        [disabled]="page() <= 1 || state() === 'loading'"
+        (click)="previousPage()"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Próxima página"
+        [disabled]="page() >= pageCount() || state() === 'loading'"
+        (click)="nextPage()"
+      >
+        ›
+      </button>
+    </div>
+  </nav>
+
+  @if (formTarget(); as target) {
+    <app-return-form-dialog
+      [returnId]="target.returnId"
+      (saved)="onReturnSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  @if (recordsTarget(); as target) {
+    <app-return-records-dialog
+      [returnId]="target.returnId"
+      [returnLabel]="target.label"
+      (cancelled)="closeRecords()"
+    />
+  }
+</section>

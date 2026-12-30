@@ -1,0 +1,49 @@
+.groups-table th,
+.groups-table td {
+  vertical-align: middle;
+}
+
+.groups-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.groups-table .wrap-cell {
+  max-width: 420px;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.groups-table .status-inactive {
+  background: #f4f6f7;
+  color: #6e7e86;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  line-height: 0;
+}
+
+.actions-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}

@@ -1,0 +1,74 @@
+.field-hint {
+  color: #71818c;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.client-lookup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.client-search,
+.client-select {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.client-search-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.client-search-controls input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.client-search-controls button {
+  white-space: nowrap;
+}
+
+.client-select select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.client-select select[aria-invalid='true'] {
+  border-color: #c0392b;
+  background: #fff6f5;
+}
+
+.form-grid select:disabled,
+.form-grid input:disabled,
+.form-grid input[readonly] {
+  background: #eef2f3;
+  color: #6e7e86;
+  cursor: not-allowed;
+}
+
+@media (max-width: 620px) {
+  .client-lookup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

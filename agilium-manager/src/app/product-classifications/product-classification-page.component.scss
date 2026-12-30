@@ -1,0 +1,35 @@
+.classification-table th,
+.classification-table td {
+  vertical-align: middle;
+}
+
+.classification-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.classification-table .wrap-cell {
+  max-width: 420px;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.classification-table .status-inactive {
+  background: #f4f6f7;
+  color: #6e7e86;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}

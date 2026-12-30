@@ -1,0 +1,53 @@
+.modal-dialog.product-dialog {
+  width: min(100%, 960px);
+}
+
+.product-dialog .form-section-title {
+  margin: 20px 0 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e3eef0;
+}
+
+.product-dialog .form-section-title:first-child {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.form-grid.product-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-grid.product-grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.form-grid.product-grid .span-2 {
+  grid-column: span 2;
+}
+
+.form-grid.product-grid label .form-note {
+  margin: 0;
+  line-height: 1.3;
+}
+
+@media (max-width: 880px) {
+  .form-grid.product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid.product-grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .form-grid.product-grid,
+  .form-grid.product-grid--four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-grid.product-grid .span-2 {
+    grid-column: span 1;
+  }
+}

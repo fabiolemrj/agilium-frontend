@@ -1,0 +1,68 @@
+<section class="login-card" aria-labelledby="login-title">
+  <div class="login-brand" aria-label="Agilium Manager">
+    <span class="brand-mark">
+      <img src="assets/branding/Icone_72x72.png" alt="" aria-hidden="true" />
+    </span>
+    <span>
+      <strong>AGILIUM</strong>
+      <small>MANAGER</small>
+    </span>
+  </div>
+
+  <p class="eyebrow">ACESSO SEGURO</p>
+  <h1 id="login-title">Acesse o Agilium Manager</h1>
+  <p class="intro">Entre com suas credenciais e a empresa autorizada.</p>
+
+  @if (errorMessage(); as message) {
+    <div class="login-error" role="alert">{{ message }}</div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label for="companyId">Empresa</label>
+    <select
+      id="companyId"
+      formControlName="companyId"
+      [attr.aria-invalid]="form.controls.companyId.invalid && form.controls.companyId.touched"
+      [attr.aria-describedby]="
+        form.controls.companyId.invalid && form.controls.companyId.touched ? 'company-error' : null
+      "
+    >
+      <option value="" disabled>
+        {{ companiesLoading() ? 'Carregando empresas...' : 'Selecione uma empresa' }}
+      </option>
+      @for (company of companies(); track company.companyId) {
+        <option [value]="company.companyId">{{ company.displayName }}</option>
+      }
+    </select>
+    @if (companiesError(); as message) {
+      <small class="field-error" role="alert">{{ message }}</small>
+    }
+    @if (form.controls.companyId.invalid && form.controls.companyId.touched) {
+      <small id="company-error" class="field-error">Informe um código de empresa válido.</small>
+    }
+
+    <label for="userName">Usuário</label>
+    <input
+      id="userName"
+      type="text"
+      autocomplete="username"
+      formControlName="userName"
+      [attr.aria-invalid]="form.controls.userName.invalid && form.controls.userName.touched"
+    />
+
+    <label for="password">Senha</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      formControlName="password"
+      [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+    />
+
+    <button class="submit-button" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+
+  <p class="session-note">A sessão permanece apenas enquanto esta aba estiver aberta.</p>
+</section>

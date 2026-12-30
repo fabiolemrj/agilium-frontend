@@ -1,0 +1,183 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="voucher-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados do vale" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="voucher-form-title">{{ isEdit() ? 'Editar vale' : 'Novo vale' }}</h2>
+        <button type="button" class="modal-close" aria-label="Fechar formulário" (click)="cancel()">
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando vale...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <div class="form-grid">
+          <label>
+            Código
+            <input
+              id="voucher-form-code"
+              type="text"
+              inputmode="numeric"
+              [attr.maxlength]="codeMaxLength"
+              autocomplete="off"
+              placeholder="Automático"
+              [value]="form().code"
+              [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+              (input)="updateField('code', $event)"
+            />
+            <span class="field-hint">
+              {{ isEdit() ? 'Até 6 dígitos.' : 'Deixe em branco para gerar o próximo código (até 6 dígitos).' }}
+            </span>
+            @if (fieldError('code')) {
+              <span class="field-error" data-field-error="code">{{ fieldError('code') }}</span>
+            }
+          </label>
+
+          <label>
+            Tipo de Vale
+            <select
+              id="voucher-form-type"
+              [disabled]="isEdit()"
+              [attr.aria-invalid]="fieldError('type') ? 'true' : null"
+              (change)="updateField('type', $event)"
+            >
+              @for (type of types; track type.value) {
+                <option [value]="type.value" [selected]="form().type === type.value.toString()">
+                  {{ type.label }}
+                </option>
+              }
+            </select>
+            @if (isEdit()) {
+              <span class="field-hint">O tipo é definido na inclusão do vale.</span>
+            }
+            @if (fieldError('type')) {
+              <span class="field-error" data-field-error="type">{{ fieldError('type') }}</span>
+            }
+          </label>
+
+          @if (isEdit()) {
+            <label>
+              Situação
+              <input
+                id="voucher-form-status"
+                type="text"
+                readonly
+                [value]="statusLabel()"
+              />
+              <span class="field-hint">A situação é alterada somente pelo cancelamento.</span>
+            </label>
+          }
+
+          <label>
+            Valor do Vale
+            <input
+              id="voucher-form-value"
+              type="number"
+              min="0"
+              max="99999999.99"
+              step="0.01"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="form().value"
+              [attr.aria-invalid]="fieldError('value') ? 'true' : null"
+              (input)="updateField('value', $event)"
+            />
+            @if (fieldError('value')) {
+              <span class="field-error" data-field-error="value">{{ fieldError('value') }}</span>
+            }
+          </label>
+        </div>
+
+        <div class="client-lookup">
+          <label class="client-search">
+            Buscar cliente
+            <div class="client-search-controls">
+              <input
+                id="voucher-form-client-search"
+                type="search"
+                maxlength="100"
+                autocomplete="off"
+                placeholder="Nome do cliente"
+                [value]="clientSearch()"
+                (input)="updateClientSearch($event)"
+              />
+              <button
+                type="button"
+                class="secondary-button"
+                data-action="search-clients"
+                [disabled]="searchingClients()"
+                (click)="submitClientSearch($event)"
+              >
+                {{ searchingClients() ? 'Buscando...' : 'Buscar' }}
+              </button>
+            </div>
+          </label>
+
+          <label class="client-select">
+            Cliente
+            <select
+              id="voucher-form-client"
+              [attr.aria-invalid]="fieldError('clientId') ? 'true' : null"
+              (change)="updateField('clientId', $event)"
+            >
+              <option value="" [selected]="form().clientId === ''">Sem cliente</option>
+              @for (client of clients(); track client.clientId) {
+                <option
+                  [value]="client.clientId"
+                  [selected]="form().clientId === client.clientId"
+                >
+                  {{ client.name }}
+                </option>
+              }
+            </select>
+            @if (clients().length >= clientOptionLimit) {
+              <span class="field-hint">
+                Exibindo até {{ clientOptionLimit }} clientes ativos. Refine a busca pelo nome.
+              </span>
+            }
+            @if (fieldError('clientId')) {
+              <span class="field-error" data-field-error="clientId">{{
+                fieldError('clientId')
+              }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-note">
+          @if (isEdit()) {
+            Na edição podem ser alterados o código, o cliente e o valor do vale. Vales troca são
+            mantidos pelo módulo de devoluções e vales utilizados não podem ser alterados.
+          } @else {
+            O vale nasce com situação Ativo, data/hora atual e código de barras gerado no formato
+            aammdd + 4 dígitos. Vales com situação Utilizado não podem ser cancelados.
+          }
+        </p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button type="button" class="secondary-button" [disabled]="saving()" (click)="cancel()">
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

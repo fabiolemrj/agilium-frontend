@@ -1,0 +1,68 @@
+.returns-table th,
+.returns-table td {
+  vertical-align: middle;
+}
+
+.returns-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.returns-table .wrap-cell {
+  max-width: 200px;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.returns-table .sale-cell {
+  line-height: 1.3;
+}
+
+.returns-table .sale-cell small {
+  display: block;
+  color: #829098;
+  font-size: 0.7rem;
+}
+
+.returns-table .voucher-cell {
+  font-variant-numeric: tabular-nums;
+}
+
+.status-open {
+  background: #e7f0fb;
+  color: #1f5f9e;
+}
+
+.status-cancelled {
+  background: #fdf3f3;
+  color: #9c3d3d;
+}
+
+.actions-heading {
+  text-align: right;
+}
+
+.actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.actions-cell .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+  line-height: 0;
+}
+
+.actions-icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
