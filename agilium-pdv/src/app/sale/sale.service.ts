@@ -45,6 +45,12 @@ export class SaleService {
     return this.http.get<SaleDetail>(`${this.baseUrl}/${encodeURIComponent(saleId)}`);
   }
 
+  getSaleByNumber(number: string): Observable<SaleDetail> {
+    return this.http.get<SaleDetail>(
+      `${this.baseUrl}/numero/${encodeURIComponent(number)}`,
+    );
+  }
+
   cancelSale(saleId: string, reason: string): Observable<CancelSaleResponse> {
     return this.http.post<CancelSaleResponse>(
       `${this.baseUrl}/${encodeURIComponent(saleId)}/cancelar`,

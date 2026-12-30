@@ -78,10 +78,15 @@ Fora do projeto Delphi:
     `FISCAL_EMISSION_REQUIRED`, `INCREASE_NOT_ALLOWED`, `DISCOUNT_NOT_ALLOWED`,
     etc.), cartão de sucesso com número/total/troco e impressão do cupom em nova
     janela (conteúdo escapado);
-  - consulta/cancelamento por ID da venda (`GET /api/v1/pdv/venda/{id}`) com
-    itens, pagamentos, status e cancelamento (`TAG:2144`, justificativa com no
-    mínimo 15 caracteres, `POST /api/v1/pdv/venda/{id}/cancelar`); vendas com
-    NFC-e emitida são recusadas pelo servidor (`SALE_HAS_FISCAL_DOCUMENT`);
+  - consulta/cancelamento pelo **número sequencial da venda no caixa aberto**
+    (`GET /api/v1/pdv/venda/numero/{number}`, campo `Nº sequencial da venda no
+    caixa aberto` já mostrando o caixa atual), com itens, pagamentos, status e
+    cancelamento (`TAG:2144`, justificativa com no mínimo 15 caracteres,
+    `POST /api/v1/pdv/venda/{id}/cancelar`); vendas com NFC-e emitida são
+    recusadas pelo servidor (`SALE_HAS_FISCAL_DOCUMENT`); respostas de erro:
+    `Venda nº N não encontrada no caixa aberto` (404) e `Não existe caixa aberto
+    para este operador` (409 `CASH_NOT_OPEN`); após finalizar, o detalhe da
+    venda é carregado pelo ID retornado em `POST /api/v1/pdv/venda`;
   - **teclas de atalho** (capturadas na fase de captura do `keydown` do
     `document` por `shared/shortcuts.ts`, funcionando mesmo com o foco em campos
     de entrada):

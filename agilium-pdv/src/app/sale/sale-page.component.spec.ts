@@ -482,17 +482,59 @@ describe('SalePageComponent', () => {
     createPage();
     flushReady();
 
-    setInput('#sale-lookup-id', '499');
+    setInput('#sale-lookup-id', '13');
     element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
     httpTesting
-      .expectOne('/api/v1/pdv/venda/499')
+      .expectOne('/api/v1/pdv/venda/numero/13')
       .flush({ error: 'SALE_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 
     expect(element().querySelector('[data-lookup-error]')?.textContent).toContain(
-      'Venda não encontrada para a empresa informada.',
+      'Venda nº 13 não encontrada no caixa aberto.',
     );
+  });
+
+  it('validates the sequential number and reports when there is no open cash', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    setInput('#sale-lookup-id', 'abc');
+    element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(element().querySelector('[data-lookup-error]')?.textContent).toContain(
+      'Informe o número sequencial da venda no caixa aberto',
+    );
+    httpTesting.expectNone('/api/v1/pdv/venda/numero/abc');
+
+    setInput('#sale-lookup-id', '0');
+    element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(element().querySelector('[data-lookup-error]')?.textContent).toContain(
+      'Informe o número sequencial da venda no caixa aberto',
+    );
+
+    setInput('#sale-lookup-id', '3');
+    element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    httpTesting
+      .expectOne('/api/v1/pdv/venda/numero/3')
+      .flush({ error: 'CASH_NOT_OPEN' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(element().querySelector('[data-lookup-error]')?.textContent).toContain(
+      'Não existe caixa aberto para este operador',
+    );
+  });
+
+  it('labels the lookup as the sequential number of the open cash', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    const label = element().querySelector('form.lookup-form label');
+    expect(label?.textContent).toContain('Nº sequencial da venda no caixa aberto');
+    expect(label?.textContent).toContain('caixa nº 2392');
   });
 
   it('cancels an active sale through the dialog', () => {
@@ -500,10 +542,10 @@ describe('SalePageComponent', () => {
     createPage();
     flushReady();
 
-    setInput('#sale-lookup-id', '500');
+    setInput('#sale-lookup-id', '12');
     element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-    httpTesting.expectOne('/api/v1/pdv/venda/500').flush(detail);
+    httpTesting.expectOne('/api/v1/pdv/venda/numero/12').flush(detail);
     fixture.detectChanges();
 
     expect(element().querySelector('[data-sale-status]')?.textContent).toContain('Ativa');
@@ -540,10 +582,10 @@ describe('SalePageComponent', () => {
     createPage();
     flushReady();
 
-    setInput('#sale-lookup-id', '500');
+    setInput('#sale-lookup-id', '12');
     element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-    httpTesting.expectOne('/api/v1/pdv/venda/500').flush(detail);
+    httpTesting.expectOne('/api/v1/pdv/venda/numero/12').flush(detail);
     fixture.detectChanges();
 
     element().querySelector<HTMLButtonElement>('[data-action="open-cancel-sale"]')!.click();
@@ -571,10 +613,10 @@ describe('SalePageComponent', () => {
     createPage();
     flushReady();
 
-    setInput('#sale-lookup-id', '500');
+    setInput('#sale-lookup-id', '12');
     element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-    httpTesting.expectOne('/api/v1/pdv/venda/500').flush(detail);
+    httpTesting.expectOne('/api/v1/pdv/venda/numero/12').flush(detail);
     fixture.detectChanges();
 
     const originalOpen = window.open;
@@ -614,10 +656,10 @@ describe('SalePageComponent', () => {
     createPage();
     flushReady();
 
-    setInput('#sale-lookup-id', '500');
+    setInput('#sale-lookup-id', '12');
     element().querySelector('form.lookup-form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
-    httpTesting.expectOne('/api/v1/pdv/venda/500').flush(detail);
+    httpTesting.expectOne('/api/v1/pdv/venda/numero/12').flush(detail);
     fixture.detectChanges();
 
     const originalOpen = window.open;

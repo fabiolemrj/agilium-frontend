@@ -601,13 +601,19 @@
       </header>
 
       <form class="lookup-form" novalidate (submit)="lookupSale($event)">
-        <label for="sale-lookup-id">ID da venda (IDVENDA)</label>
+        <label for="sale-lookup-id">
+          Nº sequencial da venda no caixa aberto
+          @if (cashOpen()) {
+            (caixa nº {{ cashNumber() ?? '—' }})
+          }
+        </label>
         <div class="customer-input-row">
           <input
             id="sale-lookup-id"
             type="text"
             inputmode="numeric"
             autocomplete="off"
+            placeholder="Ex.: 1"
             [value]="saleQuery()"
             (input)="updateSaleQuery($event)"
           />

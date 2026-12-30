@@ -625,14 +625,16 @@ export class SalePageComponent implements OnInit, OnDestroy {
 
   protected lookupSaleById(): void {
     this.saleLookupError.set(null);
-    const saleId = this.saleQuery().trim();
-    if (!/^\d{1,19}$/.test(saleId) || BigInt(saleId) <= 0n) {
-      this.saleLookupError.set('Informe o ID da venda (somente números).');
+    const number = this.saleQuery().trim();
+    if (!/^\d{1,9}$/.test(number) || Number(number) <= 0) {
+      this.saleLookupError.set(
+        'Informe o número sequencial da venda no caixa aberto (somente números, maior que zero).',
+      );
       return;
     }
 
     this.saleLookupLoading.set(true);
-    this.service.getSale(saleId).subscribe({
+    this.service.getSaleByNumber(number).subscribe({
       next: (detail) => {
         this.saleLookupLoading.set(false);
         this.saleDetail.set(detail);
@@ -640,7 +642,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
       error: (error: unknown) => {
         this.saleLookupLoading.set(false);
         this.saleDetail.set(null);
-        this.saleLookupError.set(this.describeLookupError(error));
+        this.saleLookupError.set(this.describeLookupError(error, number));
       },
     });
   }
@@ -859,7 +861,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
           this.lastSaleDetail.set(detail);
         }
         this.saleDetail.set(detail);
-        this.saleQuery.set(detail.saleId);
+        this.saleQuery.set(String(detail.number));
         this.saleLookupError.set(null);
       },
       error: () => {
@@ -1028,12 +1030,15 @@ export class SalePageComponent implements OnInit, OnDestroy {
     }
   }
 
-  private describeLookupError(error: unknown): string {
+  private describeLookupError(error: unknown, number: string): string {
     if (!(error instanceof HttpErrorResponse)) {
       return 'Não foi possível consultar a venda. Tente novamente.';
     }
     if (error.status === 404) {
-      return 'Venda não encontrada para a empresa informada.';
+      return `Venda nº ${number} não encontrada no caixa aberto.`;
+    }
+    if (error.status === 409) {
+      return 'Não existe caixa aberto para este operador; não é possível consultar vendas do caixa.';
     }
     if (error.status === 0) {
       return 'Não foi possível conectar à API do PDV.';
