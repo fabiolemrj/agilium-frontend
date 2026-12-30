@@ -146,6 +146,120 @@ h1 {
   gap: 8px;
 }
 
+.sale-start {
+  display: grid;
+  gap: 16px;
+}
+
+.start-card {
+  display: grid;
+  gap: 18px;
+  padding: 28px 30px 26px;
+  border: 1px solid #dce5e7;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbfa 100%);
+  box-shadow: 0 12px 30px rgba(23, 33, 43, 0.05);
+}
+
+.start-heading h2 {
+  margin: 0;
+  color: #17212b;
+  font-family: Manrope, 'DM Sans', 'Segoe UI', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.start-heading p {
+  max-width: 60ch;
+  margin: 6px 0 0;
+  color: #6b7b83;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.start-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.start-context div {
+  padding: 10px 14px;
+  border: 1px solid #e2e9eb;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.start-context dt {
+  color: #7d8b92;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.start-context dd {
+  margin: 3px 0 0;
+  color: #17212b;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.start-button {
+  padding: 12px 22px;
+  font-size: 0.92rem;
+}
+
+.start-button .key-hint {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.quick-start-form {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px dashed #c7d8d6;
+  border-radius: 12px;
+  background: #f4faf8;
+}
+
+.quick-start-form label {
+  color: #35474f;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.quick-start-form input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #cbd8db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #17212b;
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.quick-start-form input:focus {
+  border-color: #168075;
+  outline: 2px solid rgba(22, 128, 117, 0.18);
+}
+
+.quick-start-form input::placeholder {
+  color: #9babb2;
+}
+
 .heading-actions {
   display: flex;
   gap: 10px;

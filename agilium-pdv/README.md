@@ -35,6 +35,22 @@ Fora do projeto Delphi:
       outra venda;
     - `F2`/`Nova venda` com venda em andamento não descarta o carrinho: exibe
       `Já existe uma venda em andamento` (mesma regra do legado `NovaVenda`);
+  - **tela inicial de venda** (`[data-idle-screen]`, exibida quando o modo não é
+    `new`, ou seja, caixa livre e venda recém-concluída), equivalente ao
+    `AlternarImagem(False)` do legado (que esconde o Painel de venda e mostra a
+    imagem de espera):
+    - título do estado (`Pronto para atender` / `Pronto para o próximo cliente`),
+      contexto do operador (nome, caixa nº, turno nº) e, quando concluída, o
+      cartão da venda com total/troco, `Imprimir cupom` e `Nova venda`;
+    - ação principal `Iniciar nova venda (F2)` e link `Operação de caixa`;
+    - **leitura rápida** (`#sale-quick-query`, foco automático ao entrar no modo
+      livre para leitores de código de barras): ao submeter, a venda é iniciada e
+      o produto é pesquisado — item único entra no carrinho, vários resultados
+      abrem a lista no layout de venda; código vazio apenas avisa;
+    - `F5` no modo livre foca a leitura rápida; `F3` orienta iniciar a venda
+      (`Inicie uma nova venda (F2) para identificar o cliente`);
+    - o painel `Consultar / cancelar venda` permanece visível abaixo da tela
+      inicial;
   - lançamento de produtos por código, código de barras ou descrição
     (`GET /api/v1/pdv/venda/produtos`) com quantidade; item único entra direto,
     vários resultados aparecem para seleção; combos exibem os componentes;

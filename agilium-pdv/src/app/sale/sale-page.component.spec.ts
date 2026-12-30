@@ -153,7 +153,17 @@ describe('SalePageComponent', () => {
     fixture.detectChanges();
   }
 
+  function ensureNewSaleMode(): void {
+    if (element().querySelector('#sale-product-query') !== null) {
+      return;
+    }
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2' }));
+    fixture.detectChanges();
+  }
+
   function searchProduct(query: string, quantity = '1'): void {
+    ensureNewSaleMode();
     setInput('#sale-product-query', query);
     setInput('#sale-item-quantity', quantity);
     element().querySelector('form.product-form')!.dispatchEvent(new Event('submit'));
@@ -340,6 +350,7 @@ describe('SalePageComponent', () => {
     authenticatedWith(['TAG:2143']);
     createPage();
     flushReady();
+    ensureNewSaleMode();
 
     setInput('#sale-customer-query', 'Cliente');
     element().querySelector('form.customer-form')!.dispatchEvent(new Event('submit'));
@@ -397,7 +408,8 @@ describe('SalePageComponent', () => {
     expect(element().querySelector('[data-completed-sale]')?.textContent).toContain(
       'Venda nº 12 registrada',
     );
-    expect(element().querySelector('[data-empty-cart]')).not.toBeNull();
+    expect(element().querySelector('[data-idle-screen]')).not.toBeNull();
+    expect(element().querySelector('form.product-form')).toBeNull();
     expect(element().querySelector<HTMLButtonElement>('[data-action="print-receipt"]')!.disabled).toBe(
       true,
     );
@@ -626,6 +638,7 @@ describe('SalePageComponent', () => {
     authenticatedWith(['TAG:2143']);
     createPage();
     flushReady();
+    ensureNewSaleMode();
 
     const productInput = element().querySelector<HTMLInputElement>('#sale-product-query')!;
     const quantityInput = element().querySelector<HTMLInputElement>('#sale-item-quantity')!;
@@ -760,7 +773,7 @@ describe('SalePageComponent', () => {
     const banner = element().querySelector('[data-sale-mode]')!;
     expect(banner.getAttribute('data-sale-mode')).toBe('idle');
     expect(banner.textContent).toContain('Caixa livre');
-    expect(banner.textContent).toContain('Pressione F2 (Nova venda)');
+    expect(banner.textContent).toContain('Nenhuma venda em andamento');
   });
 
   it('enters new sale mode with F2 and blocks a second new sale while one is in progress', () => {
@@ -852,5 +865,126 @@ describe('SalePageComponent', () => {
     expect(banner.getAttribute('data-sale-mode')).toBe('idle');
     expect(banner.textContent).toContain('Modo consulta');
     expect(element().querySelector('[data-action="cancel-sale-banner"]')).toBeNull();
+  });
+
+  it('shows the sale start screen instead of the sale layout when idle', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    const start = element().querySelector('[data-idle-screen]');
+    expect(start).not.toBeNull();
+    expect(start!.getAttribute('data-start-mode')).toBe('idle');
+    expect(start!.querySelector('[data-start-title]')?.textContent).toContain(
+      'Pronto para atender',
+    );
+    expect(start!.querySelector('[data-start-operator]')?.textContent).toContain('Operador');
+    expect(start!.querySelector('[data-start-context]')?.textContent).toContain('nº 2392');
+    expect(start!.querySelector('[data-start-context]')?.textContent).toContain('nº 7');
+    expect(start!.querySelector('[data-action="start-sale"]')).not.toBeNull();
+    expect(element().querySelector('form.product-form')).toBeNull();
+    expect(element().querySelector('#sale-item-quantity')).toBeNull();
+    expect(element().querySelector('#sale-lookup-id')).not.toBeNull();
+  });
+
+  it('focuses the quick start input with F5 while idle and guides F3', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5' }));
+    expect(document.activeElement).toBe(
+      element().querySelector<HTMLInputElement>('#sale-quick-query'),
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3' }));
+    fixture.detectChanges();
+    expect(element().querySelector('[data-error-message]')?.textContent).toContain(
+      'Inicie uma nova venda (F2) para identificar o cliente',
+    );
+  });
+
+  it('starts a sale and adds the product from the quick start field', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    setInput('#sale-quick-query', '000002');
+    element().querySelector('form.quick-start-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-idle-screen]')).toBeNull();
+    expect(element().querySelector('[data-sale-mode]')!.getAttribute('data-sale-mode')).toBe('new');
+
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+    expect(element().querySelector('[data-cart-line="402"]')).not.toBeNull();
+    expect(element().querySelector<HTMLInputElement>('#sale-product-query')!.value).toBe('');
+  });
+
+  it('requires a code in the quick start field without leaving the start screen', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    element().querySelector('form.quick-start-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-idle-screen]')).not.toBeNull();
+    expect(element().querySelector('[data-idle-screen] [data-search-message]')?.textContent).toContain(
+      'Informe o código, código de barras ou descrição do produto',
+    );
+    httpTesting.expectNone('/api/v1/pdv/venda/produtos?q=');
+  });
+
+  it('lists multiple quick start matches in the sale layout', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    setInput('#sale-quick-query', 'cafe');
+    element().querySelector('form.quick-start-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=cafe').flush([
+      product,
+      { ...product, productId: '403', code: '000003', name: 'Café', price: 8 },
+    ]);
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-idle-screen]')).toBeNull();
+    const options = element().querySelectorAll<HTMLButtonElement>('[data-product-option]');
+    expect(options.length).toBe(2);
+    options[1].click();
+    fixture.detectChanges();
+    expect(element().querySelector('[data-cart-line="403"]')?.textContent).toContain('Café');
+  });
+
+  it('returns to the start screen after the sale is completed', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    searchProduct('000002', '2');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+    addCashPayment('10,00');
+
+    element().querySelector<HTMLButtonElement>('[data-action="finish-sale"]')!.click();
+    fixture.detectChanges();
+    httpTesting
+      .expectOne('/api/v1/pdv/venda')
+      .flush({ saleId: '500', number: 12, total: 10, change: 0 });
+    fixture.detectChanges();
+
+    const start = element().querySelector('[data-idle-screen]')!;
+    expect(start.getAttribute('data-start-mode')).toBe('completed');
+    expect(start.querySelector('[data-start-title]')?.textContent).toContain(
+      'Pronto para o próximo cliente',
+    );
+    expect(start.querySelector('[data-completed-sale]')).not.toBeNull();
+    expect(element().querySelector('form.product-form')).toBeNull();
+
+    httpTesting.expectOne('/api/v1/pdv/venda/500').flush(detail);
+    fixture.detectChanges();
   });
 });

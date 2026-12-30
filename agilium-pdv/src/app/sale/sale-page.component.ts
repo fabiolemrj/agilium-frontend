@@ -151,6 +151,9 @@ export class SalePageComponent implements OnInit, OnDestroy {
 
     return this.saleInProgress() ? 'new' : 'idle';
   });
+  protected readonly operatorName = computed(
+    () => this.auth.currentUser()?.displayName ?? null,
+  );
 
   protected readonly maximumQueryLength = MAXIMUM_SEARCH_QUERY_LENGTH;
 
@@ -200,11 +203,17 @@ export class SalePageComponent implements OnInit, OnDestroy {
         break;
       case 'F3':
         event.preventDefault();
-        this.focusElement('#sale-customer-query');
+        if (this.saleMode() === 'new') {
+          this.focusElement('#sale-customer-query');
+        } else {
+          this.errorMessage.set('Inicie uma nova venda (F2) para identificar o cliente.');
+        }
         break;
       case 'F5':
         event.preventDefault();
-        this.focusElement('#sale-product-query');
+        this.focusElement(
+          this.saleMode() === 'new' ? '#sale-product-query' : '#sale-quick-query',
+        );
         break;
       case 'F7':
         event.preventDefault();
@@ -258,7 +267,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
     this.successMessage.set('Venda em andamento cancelada.');
     this.errorMessage.set(null);
     this.receiptError.set(null);
-    this.focusElement('#sale-product-query');
+    this.focusSoon('#sale-quick-query');
   }
 
   protected goBack(): void {
@@ -275,6 +284,25 @@ export class SalePageComponent implements OnInit, OnDestroy {
   protected onPaymentAdjust(kind: PaymentAdjustKind): void {
     this.paymentDialogOpen.set(false);
     const selector = kind === 'increase' ? '[data-input="increase"]' : '[data-input="discount"]';
+    this.focusSoon(selector);
+  }
+
+  protected startSaleWithQuery(event: Event): void {
+    event.preventDefault();
+    if (!this.canSale() || this.saleInProgress()) {
+      return;
+    }
+
+    if (this.query().trim().length === 0) {
+      this.searchMessage.set('Informe o código, código de barras ou descrição do produto.');
+      return;
+    }
+
+    this.newSaleActive.set(true);
+    this.searchProducts(event);
+  }
+
+  private focusSoon(selector: string): void {
     setTimeout(() => this.focusElement(selector));
   }
 
@@ -555,6 +583,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
         );
         this.resetSale();
         this.loadSaleDetail(response.saleId, true);
+        this.focusSoon('#sale-quick-query');
       },
       error: (error: unknown) => {
         this.submitting.set(false);
@@ -582,7 +611,7 @@ export class SalePageComponent implements OnInit, OnDestroy {
     this.errorMessage.set(null);
     this.receiptError.set(null);
     this.newSaleActive.set(true);
-    this.focusElement('#sale-product-query');
+    this.focusSoon('#sale-product-query');
   }
 
   protected updateSaleQuery(event: Event): void {
@@ -730,6 +759,9 @@ export class SalePageComponent implements OnInit, OnDestroy {
         this.cashNumber.set(status.cash?.number ?? null);
         this.turnNumber.set(status.turn?.number ?? null);
         this.state.set('ready');
+        if (status.cash !== null && this.canSale() && !this.saleInProgress()) {
+          this.focusSoon('#sale-quick-query');
+        }
       },
       error: (error: unknown) => {
         this.state.set(

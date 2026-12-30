@@ -106,18 +106,14 @@
           @case ('completed') {
             <div class="mode-text" data-sale-mode-text>
               <strong>Venda nº {{ completedSale()?.number }} registrada</strong>
-              <span>
-                Pressione F2 (Nova venda) ou lance um produto para iniciar outra venda.
-              </span>
+              <span>Caixa livre para o próximo cliente.</span>
             </div>
           }
           @default {
             <div class="mode-text" data-sale-mode-text>
               <strong>Caixa livre — próximo cliente</strong>
               @if (canSale()) {
-                <span>
-                  Pressione F2 (Nova venda) ou lance um produto para iniciar uma nova venda.
-                </span>
+                <span>Nenhuma venda em andamento.</span>
               } @else {
                 <span>Modo consulta: seu perfil não permite registrar vendas.</span>
               }
@@ -149,6 +145,113 @@
         </p>
       }
 
+      @if (saleMode() !== 'new') {
+        <section class="sale-start" data-idle-screen [attr.data-start-mode]="saleMode()">
+          @if (completedSale(); as sale) {
+            <section class="completed-card" data-completed-sale role="status">
+              <div>
+                <h2>Venda nº {{ sale.number }} registrada</h2>
+                <p>
+                  Total {{ formatMoney(sale.total) }} · Troco {{ formatMoney(sale.change) }}
+                </p>
+              </div>
+              <div class="completed-actions">
+                <button
+                  type="button"
+                  class="secondary-button"
+                  data-action="print-receipt"
+                  [disabled]="lastSaleDetail() === null"
+                  (click)="printLastReceipt()"
+                >
+                  Imprimir cupom
+                </button>
+                <button
+                  type="button"
+                  class="primary-button"
+                  data-action="new-sale-after-complete"
+                  title="F2"
+                  (click)="startNewSale()"
+                >
+                  Nova venda
+                </button>
+              </div>
+            </section>
+          }
+
+          <div class="start-card">
+            <header class="start-heading">
+              <p class="eyebrow">FRENTE DE LOJA · PDV</p>
+              <h2 data-start-title>
+                {{ saleMode() === 'completed' ? 'Pronto para o próximo cliente' : 'Pronto para atender' }}
+              </h2>
+              <p data-start-description>
+                @if (saleMode() === 'completed') {
+                  Inicie uma nova venda (F2) ou leia o código de barras do próximo produto.
+                } @else {
+                  Inicie uma nova venda (F2) ou leia o código de barras para lançar o primeiro produto.
+                }
+              </p>
+            </header>
+
+            <dl class="start-context" data-start-context>
+              <div>
+                <dt>Operador</dt>
+                <dd data-start-operator>{{ operatorName() ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Caixa</dt>
+                <dd>nº {{ cashNumber() ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Turno</dt>
+                <dd>nº {{ turnNumber() ?? '—' }}</dd>
+              </div>
+            </dl>
+
+            <div class="start-actions">
+              <button
+                type="button"
+                class="primary-button start-button"
+                data-action="start-sale"
+                [disabled]="submitting()"
+                (click)="startNewSale()"
+              >
+                Iniciar nova venda <b class="key-hint">F2</b>
+              </button>
+              <a class="secondary-button" routerLink="/operations">Operação de caixa</a>
+            </div>
+
+            <form class="quick-start-form" novalidate (submit)="startSaleWithQuery($event)">
+              <label for="sale-quick-query">
+                Leitura rápida — código de barras, código ou descrição <b class="key-hint">F5</b>
+              </label>
+              <div class="customer-input-row">
+                <input
+                  id="sale-quick-query"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Leia o código de barras ou digite o produto"
+                  [value]="query()"
+                  [attr.maxlength]="maximumQueryLength"
+                  (input)="updateQuery($event)"
+                />
+                <button
+                  type="submit"
+                  class="secondary-button"
+                  data-action="quick-start"
+                  [disabled]="searching()"
+                >
+                  {{ searching() ? 'Pesquisando...' : 'Iniciar com o produto' }}
+                </button>
+              </div>
+            </form>
+
+            @if (searchMessage(); as message) {
+              <p class="inline-message" role="alert" data-search-message>{{ message }}</p>
+            }
+          </div>
+        </section>
+      } @else {
       <div class="sale-layout">
         <div class="sale-main">
           <section class="panel" aria-label="Lançamento de produtos">
@@ -485,40 +588,11 @@
           </section>
         </aside>
       </div>
+      }
     } @else if (cashOpen() && !canSale()) {
       <p class="readonly-note" data-readonly-note>
         Seu perfil não permite registrar vendas; apenas a consulta/cancelamento está disponível.
       </p>
-    }
-
-    @if (completedSale(); as sale) {
-      <section class="completed-card" data-completed-sale role="status">
-        <div>
-          <h2>Venda nº {{ sale.number }} registrada</h2>
-          <p>
-            Total {{ formatMoney(sale.total) }} · Troco {{ formatMoney(sale.change) }}
-          </p>
-        </div>
-        <div class="completed-actions">
-          <button
-            type="button"
-            class="secondary-button"
-            data-action="print-receipt"
-            [disabled]="lastSaleDetail() === null"
-            (click)="printLastReceipt()"
-          >
-            Imprimir cupom
-          </button>
-          <button
-            type="button"
-            class="primary-button"
-            data-action="new-sale-after-complete"
-            (click)="startNewSale()"
-          >
-            Nova venda
-          </button>
-        </div>
-      </section>
     }
 
     <section class="panel lookup-panel" aria-label="Consultar e cancelar venda">
