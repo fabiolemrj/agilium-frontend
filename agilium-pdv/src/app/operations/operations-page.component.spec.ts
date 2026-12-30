@@ -126,8 +126,11 @@ describe('OperationsPageComponent', () => {
     expect(element().textContent).toContain('30/12/2026');
     expect(element().textContent).toContain('30/12/2026 08:00:00');
     expect(element().querySelector('[data-cash-number]')?.textContent).toContain('Nº 2392');
-    expect(element().querySelector('[data-cash-balance]')?.textContent?.trim()).toBe('1.385,40');
     expect(element().textContent).toContain('1.250,40');
+    expect(element().querySelector('[data-card="balance"]')).toBeNull();
+    expect(element().querySelector('[data-cash-balance]')).toBeNull();
+    expect(element().textContent).not.toContain('Saldo inicial');
+    expect(element().textContent).not.toContain('Saldo do caixa');
 
     const openTurn = element().querySelector<HTMLButtonElement>('[data-action="open-turn"]')!;
     expect(openTurn.disabled).toBe(true);

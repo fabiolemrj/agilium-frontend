@@ -110,10 +110,6 @@
               <dd>{{ formatDateTime(cash.openedAt) }}</dd>
             </div>
             <div>
-              <dt>Saldo inicial</dt>
-              <dd>{{ formatMoney(cash.openingAmount) }}</dd>
-            </div>
-            <div>
               <dt>Vendas</dt>
               <dd>{{ formatMoney(cash.salesTotal) }}</dd>
             </div>
@@ -128,21 +124,6 @@
           </dl>
         } @else {
           <p class="card-empty" data-cash-empty>Nenhum caixa aberto.</p>
-        }
-      </article>
-
-      <article class="status-card status-card-balance" data-card="balance">
-        <header>
-          <span class="card-label">Saldo do caixa</span>
-        </header>
-
-        @if (data.cash; as cash) {
-          <strong class="card-value card-value-balance" data-cash-balance>
-            {{ formatMoney(cash.balance) }}
-          </strong>
-          <p class="card-note">Abertura + vendas + suprimentos − sangrias.</p>
-        } @else {
-          <p class="card-empty" data-balance-empty>Sem caixa aberto.</p>
         }
       </article>
     </section>
