@@ -1,0 +1,121 @@
+<div class="dialog-backdrop" role="presentation">
+  <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="operation-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">OPERAÇÃO DE CAIXA</p>
+        <h2 id="operation-dialog-title">{{ title() }}</h2>
+      </div>
+      <button type="button" class="icon-button" aria-label="Fechar" (click)="cancel()">×</button>
+    </header>
+
+    <form class="dialog-form" novalidate (submit)="submit($event)">
+      @switch (kind()) {
+        @case ('open-cash') {
+          <p class="dialog-hint">
+            O caixa será aberto na máquina informada, vinculado ao turno aberto e ao seu funcionário.
+          </p>
+          <label for="operation-machine">Máquina</label>
+          <input
+            id="operation-machine"
+            type="text"
+            [value]="machine()"
+            maxlength="100"
+            autocomplete="off"
+            (input)="updateMachine($event)"
+          />
+        }
+
+        @case ('close-turn') {
+          <p class="dialog-hint">
+            O turno só pode ser fechado quando não houver caixa aberto.
+          </p>
+          <label for="operation-observations">Observações</label>
+          <textarea
+            id="operation-observations"
+            rows="3"
+            [value]="observations()"
+            maxlength="255"
+            (input)="updateObservations($event)"
+          ></textarea>
+        }
+
+        @case ('close-cash') {
+          <p class="dialog-hint">
+            O saldo final é calculado como abertura + vendas + suprimentos − sangrias. A sangria
+            final é opcional.
+          </p>
+          <label for="operation-final-withdrawal">Sangria final (valor)</label>
+          <input
+            id="operation-final-withdrawal"
+            type="text"
+            inputmode="decimal"
+            placeholder="0,00"
+            [value]="finalWithdrawalAmount()"
+            (input)="updateFinalWithdrawalAmount($event)"
+          />
+          <label for="operation-final-description">Descrição da sangria final</label>
+          <input
+            id="operation-final-description"
+            type="text"
+            [value]="finalWithdrawalDescription()"
+            maxlength="50"
+            (input)="updateFinalWithdrawalDescription($event)"
+          />
+          <label for="operation-machine">Máquina (opcional)</label>
+          <input
+            id="operation-machine"
+            type="text"
+            [value]="machine()"
+            maxlength="100"
+            autocomplete="off"
+            (input)="updateMachine($event)"
+          />
+        }
+
+        @default {
+          <p class="dialog-hint">
+            {{ kind() === 'withdrawal' ? 'Sangria' : 'Suprimento' }} do caixa aberto. A descrição é
+            obrigatória.
+          </p>
+          <label for="operation-amount">Valor</label>
+          <input
+            id="operation-amount"
+            type="text"
+            inputmode="decimal"
+            placeholder="0,00"
+            [value]="amount()"
+            (input)="updateAmount($event)"
+          />
+          <label for="operation-description">Descrição</label>
+          <input
+            id="operation-description"
+            type="text"
+            [value]="description()"
+            maxlength="255"
+            (input)="updateDescription($event)"
+          />
+          <label for="operation-machine">Máquina (opcional)</label>
+          <input
+            id="operation-machine"
+            type="text"
+            [value]="machine()"
+            maxlength="100"
+            autocomplete="off"
+            (input)="updateMachine($event)"
+          />
+        }
+      }
+
+      @if (validationError(); as message) {
+        <p class="dialog-error" role="alert" data-dialog-error>{{ message }}</p>
+      }
+
+      <footer class="dialog-actions">
+        <button type="button" class="secondary-button" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="primary-button" data-action="confirm-dialog">
+          Confirmar
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

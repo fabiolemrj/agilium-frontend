@@ -1,0 +1,235 @@
+<section class="operations-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">FRENTE DE LOJA</p>
+      <h1>Operação de caixa</h1>
+      <p class="page-description">
+        Acompanhe o turno e o caixa do operador, abra ou feche o caixa e registre sangrias e
+        suprimentos.
+      </p>
+    </div>
+    <div class="heading-actions">
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="refresh"
+        [disabled]="state() === 'loading'"
+        (click)="refresh()"
+      >
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  @if (actionMessage(); as message) {
+    <p class="action-message action-success" role="status" data-action-message>{{ message }}</p>
+  }
+  @if (actionError(); as message) {
+    <p class="action-message action-error" role="alert" data-action-error>{{ message }}</p>
+  }
+
+  @if (state() === 'loading') {
+    <p class="state-message" data-state="loading" role="status">Carregando status do operador...</p>
+  } @else if (state() === 'forbidden') {
+    <p class="state-message state-error" data-state="forbidden" role="alert">
+      Sem permissão para operar o caixa. Verifique as permissões do seu perfil.
+    </p>
+  } @else if (state() === 'error') {
+    <div class="state-message state-error" data-state="error" role="alert">
+      <p>Não foi possível carregar o status do operador.</p>
+      <button type="button" class="secondary-button" (click)="refresh()">Tentar novamente</button>
+    </div>
+  } @else if (status(); as data) {
+    <section class="status-grid" aria-label="Status do operador">
+      <article class="status-card" data-card="turn">
+        <header>
+          <span class="card-label">Turno</span>
+          @if (data.turn) {
+            <span class="badge badge-open">Aberto</span>
+          } @else {
+            <span class="badge">Fechado</span>
+          }
+        </header>
+
+        @if (data.turn; as turn) {
+          <strong class="card-value" data-turn-number>Nº {{ turn.number }}</strong>
+          <dl class="card-details">
+            <div>
+              <dt>Data</dt>
+              <dd>{{ formatDate(turn.turnDate) }}</dd>
+            </div>
+            <div>
+              <dt>Abertura</dt>
+              <dd>{{ formatDateTime(turn.openedAt) }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="card-empty" data-turn-empty>Nenhum turno aberto.</p>
+        }
+      </article>
+
+      <article class="status-card" data-card="cash">
+        <header>
+          <span class="card-label">Caixa</span>
+          @if (data.cash) {
+            <span class="badge badge-open">Aberto</span>
+          } @else {
+            <span class="badge">Fechado</span>
+          }
+        </header>
+
+        @if (data.cash; as cash) {
+          <strong class="card-value" data-cash-number>Nº {{ cash.number }}</strong>
+          <dl class="card-details">
+            <div>
+              <dt>Abertura</dt>
+              <dd>{{ formatDateTime(cash.openedAt) }}</dd>
+            </div>
+            <div>
+              <dt>Saldo inicial</dt>
+              <dd>{{ formatMoney(cash.openingAmount) }}</dd>
+            </div>
+            <div>
+              <dt>Vendas</dt>
+              <dd>{{ formatMoney(cash.salesTotal) }}</dd>
+            </div>
+            <div>
+              <dt>Suprimentos</dt>
+              <dd>{{ formatMoney(cash.suppliesTotal) }}</dd>
+            </div>
+            <div>
+              <dt>Sangrias</dt>
+              <dd>{{ formatMoney(cash.withdrawalsTotal) }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="card-empty" data-cash-empty>Nenhum caixa aberto.</p>
+        }
+      </article>
+
+      <article class="status-card status-card-balance" data-card="balance">
+        <header>
+          <span class="card-label">Saldo do caixa</span>
+        </header>
+
+        @if (data.cash; as cash) {
+          <strong class="card-value card-value-balance" data-cash-balance>
+            {{ formatMoney(cash.balance) }}
+          </strong>
+          <p class="card-note">Abertura + vendas + suprimentos − sangrias.</p>
+        } @else {
+          <p class="card-empty" data-balance-empty>Sem caixa aberto.</p>
+        }
+      </article>
+    </section>
+
+    <section class="action-panel" aria-label="Ações de turno e caixa">
+      <h2>Operações</h2>
+      <div class="action-group">
+        <h3>Turno</h3>
+        <div class="action-buttons">
+          @if (canOpenTurn()) {
+            <button
+              type="button"
+              class="primary-button"
+              data-action="open-turn"
+              [disabled]="submitting() || data.turn !== null"
+              (click)="openTurn()"
+            >
+              Abrir turno
+            </button>
+          }
+          @if (canCloseTurn()) {
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="close-turn"
+              [disabled]="submitting() || data.turn === null"
+              (click)="openDialog('close-turn')"
+            >
+              Fechar turno
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="action-group">
+        <h3>Caixa</h3>
+        <div class="action-buttons">
+          @if (canOpenCash()) {
+            <button
+              type="button"
+              class="primary-button"
+              data-action="open-cash"
+              [disabled]="submitting() || data.turn === null || data.cash !== null"
+              (click)="openDialog('open-cash')"
+            >
+              Abrir caixa
+            </button>
+          }
+          @if (canCloseCash()) {
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="close-cash"
+              [disabled]="submitting() || data.cash === null"
+              (click)="openDialog('close-cash')"
+            >
+              Fechar caixa
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="action-group">
+        <h3>Movimentos</h3>
+        <div class="action-buttons">
+          @if (canWithdraw()) {
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="withdrawal"
+              [disabled]="submitting() || data.cash === null"
+              (click)="openDialog('withdrawal')"
+            >
+              Sangria
+            </button>
+          }
+          @if (canSupply()) {
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="supply"
+              [disabled]="submitting() || data.cash === null"
+              (click)="openDialog('supply')"
+            >
+              Suprimento
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (
+        !canOpenTurn() &&
+        !canCloseTurn() &&
+        !canOpenCash() &&
+        !canCloseCash() &&
+        !canWithdraw() &&
+        !canSupply()
+      ) {
+        <p class="readonly-note" data-readonly-note>
+          Seu perfil permite apenas consultar o status do turno e do caixa.
+        </p>
+      }
+    </section>
+  }
+
+  @if (dialog(); as kind) {
+    <app-operation-dialog
+      [kind]="kind"
+      [machineName]="machineName()"
+      (confirmed)="confirmDialog($event)"
+      (cancelled)="closeDialog()"
+    ></app-operation-dialog>
+  }
+</section>

@@ -1,0 +1,37 @@
+<div class="app-shell" [class.login-route]="isLoginRoute()">
+  @if (!isLoginRoute()) {
+    <header class="topbar">
+      <a class="brand" routerLink="/operations">
+        <span class="brand-mark">
+          <img src="assets/branding/Icone_48x48.png" alt="" aria-hidden="true" />
+        </span>
+        <span class="brand-copy">
+          <span>AGILIUM</span>
+          <small>PDV</small>
+        </span>
+      </a>
+
+      <div class="topbar-context">
+        <small>FRENTE DE LOJA</small>
+        <strong>Operação de caixa</strong>
+      </div>
+
+      <div class="topbar-tools">
+        <span class="topbar-mode"><span class="status-dot"></span> Sessão autenticada</span>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        @if (currentUser(); as user) {
+          <span class="account-name">{{ user.displayName }}</span>
+          <button class="logout-button" type="button" data-action="logout" (click)="logout()">
+            Sair
+          </button>
+        } @else {
+          <span class="account-mark" aria-label="Sessão não iniciada">?</span>
+        }
+      </div>
+    </header>
+  }
+
+  <main id="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

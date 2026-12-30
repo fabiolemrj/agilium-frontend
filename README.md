@@ -1,10 +1,35 @@
 # Agilium Frontend
 
-Repositório planejado para os aplicativos Angular da plataforma Agilium.
+Repositório dos aplicativos Angular da plataforma Agilium (fora da raiz Delphi).
 
 ## Projetos
 
-- agilium-manager
-- agilium-pdv
+- `agilium-manager` — gestão empresarial (Manager), consome a `Agilium.Manager.API`
+  em `http://localhost:5179` (dev server em `http://localhost:4200`).
+- `agilium-pdv` — frente de loja (PDV), consome a `Agilium.PDV.API` em
+  `http://localhost:5154` (dev server em `http://localhost:4201`).
+
+## agilium-pdv (estado atual)
+
+Primeira fatia implementada: login do operador, shell autenticado e tela
+`/operations` com o status do turno/caixa e as ações de abrir/fechar turno,
+abrir/fechar caixa, sangria e suprimento (com diálogos e validação). A tela de
+venda, consulta/cancelamento e cupom ficam para as próximas fatias. Detalhes em
+`agilium-pdv/README.md`.
+
+## Como rodar
+
+```bash
+# API PDV (precisa da connection string legada e da chave JWT no ambiente)
+cd C:\Agilium.Backend
+dotnet run --project Agilium.PDV.API\Agilium.PDV.API.csproj --launch-profile http
+
+# frontend PDV
+cd C:\Agilium.Frontend\agilium-pdv
+npm install
+npm start        # http://localhost:4201
+npm test
+npm run build
+```
 
 Esta raiz não contém fontes do Delphi.
