@@ -4,6 +4,16 @@
       <div>
         <p class="eyebrow">VENDA</p>
         <h2 id="payment-dialog-title">Efetuar pagamento</h2>
+        <p class="dialog-shortcuts" data-shortcuts>
+          @if (canIncrease()) {
+            <span><b>F5</b> Acréscimo</span>
+          }
+          @if (canDiscount()) {
+            <span><b>F6</b> Desconto</span>
+          }
+          <span><b>F10</b> Confirmar</span>
+          <span><b>Esc</b> Cancelar</span>
+        </p>
       </div>
       <button type="button" class="icon-button" aria-label="Fechar" (click)="cancel()">×</button>
     </header>
@@ -147,11 +157,19 @@
     </div>
 
     <footer class="dialog-actions">
-      <button type="button" class="secondary-button" (click)="cancel()">Cancelar</button>
+      <button
+        type="button"
+        class="secondary-button"
+        title="Esc"
+        (click)="cancel()"
+      >
+        Cancelar
+      </button>
       <button
         type="button"
         class="primary-button"
         data-action="confirm-payment"
+        title="F10"
         [disabled]="!canConfirm()"
         (click)="confirm()"
       >

@@ -11,12 +11,24 @@
         Lance produtos por código, código de barras ou descrição, aplique acréscimo ou desconto,
         selecione o cliente, efetue o pagamento e finalize a venda.
       </p>
+      <p class="shortcut-bar" data-shortcuts>
+        <span><b>F2</b> Nova venda</span>
+        <span><b>F3</b> Cliente</span>
+        <span><b>F5</b> Pesq. produto</span>
+        <span><b>F7</b> Cancelar item</span>
+        <span><b>F8</b> Quantidade</span>
+        <span><b>F10</b> Finalizar venda</span>
+        <span><b>F11</b> Cancelar venda</span>
+        <span><b>F12</b> Voltar</span>
+      </p>
     </div>
     <div class="heading-actions">
       <button
         type="button"
         class="secondary-button"
         data-action="start-new-sale"
+        title="F2"
+        aria-keyshortcuts="F2"
         [disabled]="submitting()"
         (click)="startNewSale()"
       >
@@ -89,7 +101,9 @@
 
             <form class="product-form" novalidate (submit)="searchProducts($event)">
               <div class="field field-query">
-                <label for="sale-product-query">Código, código de barras ou descrição</label>
+                <label for="sale-product-query">
+                  Código, código de barras ou descrição <b class="key-hint">F5</b>
+                </label>
                 <input
                   id="sale-product-query"
                   type="text"
@@ -100,7 +114,7 @@
                 />
               </div>
               <div class="field field-quantity">
-                <label for="sale-item-quantity">Quantidade</label>
+                <label for="sale-item-quantity">Quantidade <b class="key-hint">F8</b></label>
                 <input
                   id="sale-item-quantity"
                   type="text"
@@ -279,7 +293,9 @@
               </div>
             } @else {
               <form class="customer-form" novalidate (submit)="searchCustomers($event)">
-                <label for="sale-customer-query">Código, nome ou CPF/CNPJ</label>
+                <label for="sale-customer-query">
+                  Código, nome ou CPF/CNPJ <b class="key-hint">F3</b>
+                </label>
                 <div class="customer-input-row">
                   <input
                     id="sale-customer-query"
@@ -390,6 +406,8 @@
                 type="button"
                 class="secondary-button"
                 data-action="open-payment"
+                title="F10"
+                aria-keyshortcuts="F10"
                 [disabled]="submitting()"
                 (click)="openPaymentDialog()"
               >
@@ -399,6 +417,8 @@
                 type="button"
                 class="primary-button"
                 data-action="finish-sale"
+                title="F10"
+                aria-keyshortcuts="F10"
                 [disabled]="!canFinalize()"
                 (click)="finishSale()"
               >
@@ -577,8 +597,11 @@
       [currencies]="lookups()?.currencies ?? []"
       [total]="total()"
       [initial]="payments()"
+      [canIncrease]="canIncrease()"
+      [canDiscount]="canDiscount()"
       (confirmed)="onPaymentsConfirmed($event)"
       (cancelled)="onPaymentCancelled()"
+      (adjustRequested)="onPaymentAdjust($event)"
     ></app-payment-dialog>
   }
 

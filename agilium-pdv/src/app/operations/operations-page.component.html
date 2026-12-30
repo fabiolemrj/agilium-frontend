@@ -11,7 +11,13 @@
     <div class="heading-actions">
       @if (state() === 'ready' && cashOpen()) {
         @if (canSell()) {
-          <a class="primary-button" routerLink="/sale" data-action="open-sale">Venda (F10)</a>
+          <a
+            class="primary-button"
+            routerLink="/sale"
+            data-action="open-sale"
+            title="F10"
+            aria-keyshortcuts="F10"
+          >Venda (F10)</a>
         } @else if (canLookupSale()) {
           <a class="secondary-button" routerLink="/sale" data-action="open-sale">
             Consultar venda

@@ -57,6 +57,31 @@ h1 {
   line-height: 1.55;
 }
 
+.shortcut-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 10px 0 0;
+  color: #7d8b92;
+  font-size: 0.68rem;
+}
+
+.shortcut-bar b,
+.key-hint {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid #dce5e7;
+  border-radius: 5px;
+  background: #f7fafb;
+  color: #35474f;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.key-hint {
+  margin-left: 4px;
+}
+
 .heading-actions {
   display: flex;
   gap: 10px;

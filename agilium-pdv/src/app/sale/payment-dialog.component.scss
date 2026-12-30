@@ -50,6 +50,24 @@ h2 {
   letter-spacing: -0.02em;
 }
 
+.dialog-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 6px 0 0;
+  color: #7d8b92;
+  font-size: 0.68rem;
+}
+
+.dialog-shortcuts b {
+  padding: 1px 5px;
+  border: 1px solid #dce5e7;
+  border-radius: 5px;
+  background: #f7fafb;
+  color: #35474f;
+  font-size: 0.64rem;
+}
+
 .icon-button {
   min-width: 34px;
   min-height: 34px;

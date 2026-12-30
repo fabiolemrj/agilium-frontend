@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { SALE_CANCEL_TAG, SALE_TAG } from '../sale/sale.models';
+import { addShortcutListener, normalizeShortcut } from '../shared/shortcuts';
 import {
   CashMovementPayload,
   CLOSE_CASH_TAG,
@@ -30,9 +31,12 @@ type PageState = 'loading' | 'ready' | 'forbidden' | 'error';
   templateUrl: './operations-page.component.html',
   styleUrl: './operations-page.component.scss',
 })
-export class OperationsPageComponent implements OnInit {
+export class OperationsPageComponent implements OnInit, OnDestroy {
   private readonly service = inject(OperatorService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  private removeShortcutListener: (() => void) | null = null;
 
   protected readonly state = signal<PageState>('loading');
   protected readonly status = signal<OperatorStatus | null>(null);
@@ -63,7 +67,31 @@ export class OperationsPageComponent implements OnInit {
       return;
     }
 
+    this.removeShortcutListener = addShortcutListener((event) => this.handleShortcut(event));
     this.loadStatus();
+  }
+
+  ngOnDestroy(): void {
+    this.removeShortcutListener?.();
+    this.removeShortcutListener = null;
+  }
+
+  protected handleShortcut(event: KeyboardEvent): void {
+    if (this.dialog() !== null || event.altKey || event.metaKey || event.ctrlKey) {
+      return;
+    }
+
+    if (normalizeShortcut(event) !== 'F10') {
+      return;
+    }
+
+    event.preventDefault();
+    if (!this.canLookupSale()) {
+      this.actionError.set('Sem permissão para abrir a venda.');
+      return;
+    }
+
+    void this.router.navigateByUrl('/sale');
   }
 
   protected refresh(): void {

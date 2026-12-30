@@ -52,7 +52,22 @@ Fora do projeto Delphi:
   - consulta/cancelamento por ID da venda (`GET /api/v1/pdv/venda/{id}`) com
     itens, pagamentos, status e cancelamento (`TAG:2144`, justificativa com no
     mínimo 15 caracteres, `POST /api/v1/pdv/venda/{id}/cancelar`); vendas com
-    NFC-e emitida são recusadas pelo servidor (`SALE_HAS_FISCAL_DOCUMENT`).
+    NFC-e emitida são recusadas pelo servidor (`SALE_HAS_FISCAL_DOCUMENT`);
+  - **teclas de atalho** (capturadas na fase de captura do `keydown` do
+    `document` por `shared/shortcuts.ts`, funcionando mesmo com o foco em campos
+    de entrada):
+    - `/operations`: `F10` abre a venda (quando o perfil tem `TAG:2143` ou
+      `TAG:2144`);
+    - `/sale`: `F2` nova venda, `F3` foco na busca de cliente, `F5` foco na
+      busca de produto, `F7` cancela o último item do carrinho (`TAG:2147`),
+      `F8` foco na quantidade, `F10` abre o pagamento, `F11` cancela a venda em
+      andamento (`TAG:2144`, com confirmação) e `F12` volta para `/operations`
+      (bloqueado enquanto existe venda em andamento);
+    - diálogo de pagamento: as teclas `TECLA_ATALHO` das moedas (`F2`–`F12` e
+      `Ctrl+0`–`Ctrl+9`, com o dígito sem `Ctrl` como alternativa quando o foco
+      não está em campo de texto), `F5` acréscimo (`TAG:2148`), `F6` desconto
+      (`TAG:2149`), `F10` confirma o pagamento e `Esc` cancela o diálogo; com o
+      diálogo aberto as teclas da tela de venda ficam bloqueadas.
 
 Pendente: cupom em impressora térmica, NFC-e (emissão/cancelamento), gaveta,
 balança, TEF e lista de vendas do turno. O nome da máquina usado no `abrir caixa`
@@ -95,6 +110,8 @@ src/app/
     sale-page.component.*
     payment-dialog.component.*
     cancel-sale-dialog.component.*
+  shared/
+    shortcuts.ts
   environments/environment.ts
 ```
 

@@ -371,4 +371,69 @@ describe('PaymentDialogComponent', () => {
     element().querySelector<HTMLButtonElement>('.dialog-actions .secondary-button')!.click();
     expect(cancelled).toBe(1);
   });
+
+  it('confirms with F10, cancels with Esc and requests adjustments with F5 and F6', () => {
+    fixture = TestBed.createComponent(PaymentDialogComponent);
+    fixture.componentRef.setInput('currencies', currencies);
+    fixture.componentRef.setInput('total', 10);
+    fixture.componentRef.setInput('initial', []);
+    fixture.componentRef.setInput('canIncrease', true);
+    fixture.componentRef.setInput('canDiscount', false);
+    const adjustments: string[] = [];
+    fixture.componentInstance.confirmed.subscribe((lines) => results.push(lines));
+    fixture.componentInstance.cancelled.subscribe(() => (cancelled += 1));
+    fixture.componentInstance.adjustRequested.subscribe((kind) => adjustments.push(kind));
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10' }));
+    fixture.detectChanges();
+    expect(results.length).toBe(0);
+    expect(element().querySelector('[data-payment-error]')?.textContent).toContain(
+      'Informe ao menos uma forma de pagamento',
+    );
+
+    chooseCurrency('101');
+    add();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10' }));
+    fixture.detectChanges();
+    expect(results.length).toBe(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6' }));
+    fixture.detectChanges();
+    expect(adjustments).toEqual(['increase']);
+    expect(element().querySelector('[data-payment-error]')?.textContent).toContain(
+      'Sem permissão para aplicar desconto',
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(cancelled).toBe(1);
+  });
+
+  it('selects currencies by shortcut from a focused input and by the digit fallback', () => {
+    create(10);
+    chooseCurrency('101');
+
+    const amount = element().querySelector<HTMLInputElement>('#payment-amount')!;
+    amount.focus();
+    amount.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3', bubbles: true }));
+    fixture.detectChanges();
+    expect(
+      element().querySelector('[data-currency-option="101"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(amount.value).toBe('10,00');
+
+    amount.dispatchEvent(new KeyboardEvent('keydown', { key: '9', bubbles: true }));
+    fixture.detectChanges();
+    expect(
+      element().querySelector('[data-currency-option="110"]')!.getAttribute('aria-pressed'),
+    ).toBe('false');
+
+    amount.blur();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '9' }));
+    fixture.detectChanges();
+    expect(
+      element().querySelector('[data-currency-option="110"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
 });

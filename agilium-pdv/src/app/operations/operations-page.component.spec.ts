@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
 import { AuthenticatedUser } from '../auth.models';
 import { AuthService } from '../auth.service';
 import { MACHINE_NAME_STORAGE_KEY, OperatorStatus } from './operator.models';
@@ -86,6 +87,7 @@ describe('OperationsPageComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: AuthService, useValue: { currentUser: userSignal } },
       ],
     }).compileComponents();
@@ -310,5 +312,39 @@ describe('OperationsPageComponent', () => {
     fixture.detectChanges();
     flushStatus(openStatus);
     expect(element().querySelector('[data-turn-number]')?.textContent).toContain('Nº 7');
+  });
+
+  it('opens the sale screen with F10', () => {
+    authenticatedWith(['TAG:2134', 'TAG:2143']);
+    createPage();
+    flushStatus(openStatus);
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10' }));
+      expect(navigate).toHaveBeenCalledWith('/sale');
+    } finally {
+      navigate.mockRestore();
+    }
+  });
+
+  it('does not open the sale screen with F10 without sale permission', () => {
+    authenticatedWith(['TAG:2134']);
+    createPage();
+    flushStatus(openStatus);
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10' }));
+      fixture.detectChanges();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(element().querySelector('[data-action-error]')?.textContent).toContain(
+        'Sem permissão para abrir a venda.',
+      );
+    } finally {
+      navigate.mockRestore();
+    }
   });
 });

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthenticatedUser } from '../auth.models';
 import { AuthService } from '../auth.service';
 import { OperatorStatus } from '../operations/operator.models';
@@ -619,6 +619,136 @@ describe('SalePageComponent', () => {
       );
     } finally {
       window.open = originalOpen;
+    }
+  });
+
+  it('focuses the product, quantity and customer fields with F5, F8 and F3', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    const productInput = element().querySelector<HTMLInputElement>('#sale-product-query')!;
+    const quantityInput = element().querySelector<HTMLInputElement>('#sale-item-quantity')!;
+    const customerInput = element().querySelector<HTMLInputElement>('#sale-customer-query')!;
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5' }));
+    expect(document.activeElement).toBe(productInput);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F8' }));
+    expect(document.activeElement).toBe(quantityInput);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3' }));
+    expect(document.activeElement).toBe(customerInput);
+  });
+
+  it('opens the payment dialog with F10 and confirms the payment with F10', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    searchProduct('000002');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10' }));
+    fixture.detectChanges();
+    expect(element().querySelector('app-payment-dialog')).not.toBeNull();
+
+    element().querySelector<HTMLButtonElement>('[data-currency-option="101"]')!.click();
+    fixture.detectChanges();
+    element().querySelector<HTMLFormElement>('.payment-form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10' }));
+    fixture.detectChanges();
+    expect(element().querySelector('app-payment-dialog')).toBeNull();
+    expect(element().querySelector('[data-paid]')?.textContent?.trim()).toBe('5,00');
+  });
+
+  it('cancels the last item with F7 when the item cancellation tag is present', () => {
+    authenticatedWith(['TAG:2143', 'TAG:2147']);
+    createPage();
+    flushReady();
+
+    searchProduct('000002');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+    expect(element().querySelector('[data-cart-line="402"]')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7' }));
+    fixture.detectChanges();
+    expect(element().querySelector('[data-cart-line="402"]')).toBeNull();
+    expect(element().querySelector('[data-empty-cart]')).not.toBeNull();
+  });
+
+  it('blocks F7 without the item cancellation tag', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    searchProduct('000002');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7' }));
+    fixture.detectChanges();
+    expect(element().querySelector('[data-error-message]')?.textContent).toContain(
+      'Sem permissão para cancelar item da venda',
+    );
+    expect(element().querySelector('[data-cart-line="402"]')).not.toBeNull();
+  });
+
+  it('cancels the sale in progress with F11 after confirmation', () => {
+    authenticatedWith(['TAG:2143', 'TAG:2144']);
+    createPage();
+    flushReady();
+
+    searchProduct('000002');
+    httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+    fixture.detectChanges();
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F11' }));
+      fixture.detectChanges();
+      expect(element().querySelector('[data-cart-line="402"]')).not.toBeNull();
+
+      confirm.mockReturnValue(true);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F11' }));
+      fixture.detectChanges();
+      expect(element().querySelector('[data-cart-line="402"]')).toBeNull();
+      expect(element().querySelector('[data-success-message]')?.textContent).toContain(
+        'Venda em andamento cancelada',
+      );
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('navigates back with F12 only when there is no sale in progress', () => {
+    authenticatedWith(['TAG:2143']);
+    createPage();
+    flushReady();
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F12' }));
+      expect(navigate).toHaveBeenCalledWith('/operations');
+
+      navigate.mockClear();
+      searchProduct('000002');
+      httpTesting.expectOne('/api/v1/pdv/venda/produtos?q=000002').flush([product]);
+      fixture.detectChanges();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F12' }));
+      fixture.detectChanges();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(element().querySelector('[data-error-message]')?.textContent).toContain(
+        'Existe uma venda em andamento',
+      );
+    } finally {
+      navigate.mockRestore();
     }
   });
 });

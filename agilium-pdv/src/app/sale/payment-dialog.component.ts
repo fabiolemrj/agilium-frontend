@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
-  HostListener,
+  OnDestroy,
+  OnInit,
   computed,
   inject,
   input,
@@ -9,6 +10,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { addShortcutListener, normalizeShortcut } from '../shared/shortcuts';
 import {
   CURRENCY_TYPE_VOUCHER,
   MAXIMUM_AMOUNT,
@@ -29,22 +31,28 @@ import {
 } from './sale.models';
 import { SaleService } from './sale.service';
 
+export type PaymentAdjustKind = 'increase' | 'discount';
+
 @Component({
   selector: 'app-payment-dialog',
   templateUrl: './payment-dialog.component.html',
   styleUrl: './payment-dialog.component.scss',
 })
-export class PaymentDialogComponent {
+export class PaymentDialogComponent implements OnInit, OnDestroy {
   private readonly service = inject(SaleService);
 
   readonly currencies = input.required<SaleCurrency[]>();
   readonly total = input.required<number>();
   readonly initial = input<SalePaymentLine[]>([]);
+  readonly canIncrease = input(false);
+  readonly canDiscount = input(false);
 
   readonly confirmed = output<SalePaymentLine[]>();
   readonly cancelled = output<void>();
+  readonly adjustRequested = output<PaymentAdjustKind>();
 
   private nextKey = 1;
+  private removeShortcutListener: (() => void) | null = null;
 
   protected readonly lines = linkedSignal<SalePaymentLine[]>(() =>
     this.initial().map((line) => ({ ...line, key: this.nextKey++ })),
@@ -96,44 +104,86 @@ export class PaymentDialogComponent {
   protected readonly currencyButtonColor = currencyButtonColor;
   protected readonly currencyFontColor = currencyFontColor;
 
-  @HostListener('document:keydown', ['$event'])
-  protected onDocumentKeyDown(event: KeyboardEvent): void {
+  ngOnInit(): void {
+    this.removeShortcutListener = addShortcutListener((event) => this.handleShortcut(event));
+  }
+
+  ngOnDestroy(): void {
+    this.removeShortcutListener?.();
+    this.removeShortcutListener = null;
+  }
+
+  protected handleShortcut(event: KeyboardEvent): void {
     if (event.altKey || event.metaKey) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancel();
       return;
     }
 
     const shortcut = normalizeShortcut(event);
     if (shortcut.length === 0) {
+      if (/^[0-9]$/.test(event.key) && !event.ctrlKey && !isEditableTarget(event.target)) {
+        const digitCurrency = this.findCurrencyByShortcut(`CTRL+${event.key}`);
+        if (digitCurrency !== undefined) {
+          event.preventDefault();
+          this.selectCurrency(digitCurrency.currencyId);
+        }
+      }
       return;
     }
 
-    const currency = this.currencies().find(
-      (candidate) =>
-        candidate.shortcut !== null
-        && candidate.shortcut !== undefined
-        && candidate.shortcut.trim().toUpperCase() === shortcut,
-    );
-    if (currency === undefined) {
-      return;
-    }
-
-    if (shortcut.startsWith('F')) {
+    if (shortcut === 'F10') {
       event.preventDefault();
-      this.selectCurrency(currency.currencyId);
+      this.confirm();
       return;
     }
 
-    const target = event.target;
-    if (
-      target instanceof HTMLInputElement
-      || target instanceof HTMLTextAreaElement
-      || target instanceof HTMLSelectElement
-    ) {
+    if (shortcut === 'F5') {
+      event.preventDefault();
+      this.requestAdjust('increase');
+      return;
+    }
+
+    if (shortcut === 'F6') {
+      event.preventDefault();
+      this.requestAdjust('discount');
+      return;
+    }
+
+    const currency = this.findCurrencyByShortcut(shortcut);
+    if (currency === undefined) {
       return;
     }
 
     event.preventDefault();
     this.selectCurrency(currency.currencyId);
+  }
+
+  private findCurrencyByShortcut(shortcut: string): SaleCurrency | undefined {
+    return this.currencies().find(
+      (candidate) =>
+        candidate.shortcut !== null
+        && candidate.shortcut !== undefined
+        && candidate.shortcut.trim().replace(/\s+/g, '').toUpperCase() === shortcut,
+    );
+  }
+
+  protected requestAdjust(kind: PaymentAdjustKind): void {
+    if (kind === 'increase' && !this.canIncrease()) {
+      this.error.set('Sem permissão para aplicar acréscimo na venda.');
+      return;
+    }
+
+    if (kind === 'discount' && !this.canDiscount()) {
+      this.error.set('Sem permissão para aplicar desconto na venda.');
+      return;
+    }
+
+    this.adjustRequested.emit(kind);
   }
 
   protected selectCurrency(currencyId: string): void {
@@ -363,19 +413,10 @@ function formatAmountInput(value: number): string {
   });
 }
 
-function normalizeShortcut(event: KeyboardEvent): string {
-  const key = event.key;
-  if (key === undefined || key.length === 0) {
-    return '';
-  }
-
-  if (/^F([1-9]|1[0-2])$/.test(key)) {
-    return key.toUpperCase();
-  }
-
-  if (event.ctrlKey && /^[0-9]$/.test(key)) {
-    return `CTRL+${key}`;
-  }
-
-  return '';
+function isEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement
+    || target instanceof HTMLTextAreaElement
+    || target instanceof HTMLSelectElement
+  );
 }

@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { OperatorService } from '../operations/operator.service';
+import { addShortcutListener, normalizeShortcut } from '../shared/shortcuts';
 import {
   CancelSaleDialogComponent,
 } from './cancel-sale-dialog.component';
-import { PaymentDialogComponent } from './payment-dialog.component';
+import { PaymentAdjustKind, PaymentDialogComponent } from './payment-dialog.component';
 import {
   CompleteSaleRequest,
   CompleteSaleResponse,
@@ -45,12 +46,15 @@ type PageState = 'loading' | 'ready' | 'forbidden' | 'error';
   templateUrl: './sale-page.component.html',
   styleUrl: './sale-page.component.scss',
 })
-export class SalePageComponent implements OnInit {
+export class SalePageComponent implements OnInit, OnDestroy {
   private readonly service = inject(SaleService);
   private readonly operator = inject(OperatorService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private nextLineKey = 1;
+  private removeShortcutListener: (() => void) | null = null;
 
   protected readonly state = signal<PageState>('loading');
   protected readonly lookups = signal<SaleLookups | null>(null);
@@ -143,7 +147,139 @@ export class SalePageComponent implements OnInit {
       return;
     }
 
+    this.removeShortcutListener = addShortcutListener((event) => this.handleShortcut(event));
     this.loadInitialData();
+  }
+
+  ngOnDestroy(): void {
+    this.removeShortcutListener?.();
+    this.removeShortcutListener = null;
+  }
+
+  protected handleShortcut(event: KeyboardEvent): void {
+    if (event.altKey || event.metaKey || event.ctrlKey) {
+      return;
+    }
+
+    const shortcut = normalizeShortcut(event);
+    if (shortcut.length === 0) {
+      return;
+    }
+
+    if (this.paymentDialogOpen() || this.cancelDialogOpen()) {
+      return;
+    }
+
+    if (shortcut === 'F12') {
+      event.preventDefault();
+      this.goBack();
+      return;
+    }
+
+    if (this.state() !== 'ready' || !this.cashOpen()) {
+      return;
+    }
+
+    switch (shortcut) {
+      case 'F2':
+        event.preventDefault();
+        this.startNewSale();
+        break;
+      case 'F3':
+        event.preventDefault();
+        this.focusElement('#sale-customer-query');
+        break;
+      case 'F5':
+        event.preventDefault();
+        this.focusElement('#sale-product-query');
+        break;
+      case 'F7':
+        event.preventDefault();
+        this.cancelLastItem();
+        break;
+      case 'F8':
+        event.preventDefault();
+        this.focusElement('#sale-item-quantity');
+        break;
+      case 'F10':
+        event.preventDefault();
+        this.openPaymentDialog();
+        break;
+      case 'F11':
+        event.preventDefault();
+        this.cancelCurrentSale();
+        break;
+      default:
+        break;
+    }
+  }
+
+  protected cancelLastItem(): void {
+    const cart = this.cart();
+    if (cart.length === 0) {
+      this.errorMessage.set('Nenhum item lançado para cancelar.');
+      return;
+    }
+
+    this.removeItem(cart[cart.length - 1].key);
+  }
+
+  protected cancelCurrentSale(): void {
+    if (!this.canCancelSale()) {
+      this.errorMessage.set('Sem permissão para cancelar a venda.');
+      return;
+    }
+
+    if (this.cart().length === 0 && this.payments().length === 0 && this.completedSale() === null) {
+      this.errorMessage.set('Nenhuma venda em andamento para cancelar.');
+      return;
+    }
+
+    if (!window.confirm('Deseja realmente cancelar a venda em andamento?')) {
+      return;
+    }
+
+    this.resetSale();
+    this.completedSale.set(null);
+    this.lastSaleDetail.set(null);
+    this.successMessage.set('Venda em andamento cancelada.');
+    this.errorMessage.set(null);
+    this.receiptError.set(null);
+    this.focusElement('#sale-product-query');
+  }
+
+  protected goBack(): void {
+    if (this.cart().length > 0 || this.payments().length > 0) {
+      this.errorMessage.set(
+        'Existe uma venda em andamento. Antes de fechar a tela, cancele ou conclua a venda atual.',
+      );
+      return;
+    }
+
+    void this.router.navigateByUrl('/operations');
+  }
+
+  protected onPaymentAdjust(kind: PaymentAdjustKind): void {
+    this.paymentDialogOpen.set(false);
+    const selector = kind === 'increase' ? '[data-input="increase"]' : '[data-input="discount"]';
+    setTimeout(() => this.focusElement(selector));
+  }
+
+  private focusElement(selector: string): void {
+    const element = this.host.nativeElement.querySelector(selector);
+    if (element === null) {
+      return;
+    }
+
+    if (element instanceof HTMLInputElement) {
+      element.focus();
+      element.select();
+      return;
+    }
+
+    if (element instanceof HTMLElement) {
+      element.focus();
+    }
   }
 
   protected reload(): void {
