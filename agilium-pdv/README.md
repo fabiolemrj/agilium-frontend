@@ -33,10 +33,14 @@ Fora do projeto Delphi:
     no legado, com validação de desconto menor que o subtotal;
   - cliente: busca por código, nome ou CPF/CNPJ (`GET /api/v1/pdv/venda/clientes`),
     seleção, remoção e campo de CPF/CNPJ da venda;
-  - pagamento em diálogo: formas ativas (`GET /api/v1/pdv/venda/lookups`), valor,
-    NSU para cartões, parcelas para crédito, vale por código de barras/número
-    (`GET /api/v1/pdv/venda/vale`), cálculo de pago/falta/troco, bloqueio de
-    troco quando formas sem troco já quitam a venda e remoção de pagamentos;
+  - pagamento em diálogo: formas ativas (`GET /api/v1/pdv/venda/lookups`)
+    exibidas como **botões com as cores do cadastro de moedas** (`COR_BOTAO` e
+    `COR_FONTE` convertidas em hexadecimal pela PDV API) e a tecla de atalho
+    (`TECLA_ATALHO`) no próprio botão, com seleção pelo clique ou pelo atalho
+    (`F2`–`F12` e `Ctrl+0`–`Ctrl+9`); valor, NSU para cartões, parcelas para
+    crédito, vale por código de barras/número (`GET /api/v1/pdv/venda/vale`),
+    cálculo de pago/falta/troco, bloqueio de troco quando formas sem troco já
+    quitam a venda e remoção de pagamentos;
   - finalização (`POST /api/v1/pdv/venda`) com mapeamento de erros
     (`INSUFFICIENT_STOCK`, `PRODUCT_INACTIVE`, `CASH_OPENED_ON_ANOTHER_MACHINE`,
     `FISCAL_EMISSION_REQUIRED`, `INCREASE_NOT_ALLOWED`, `DISCOUNT_NOT_ALLOWED`,

@@ -1,5 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import {
   CURRENCY_TYPE_VOUCHER,
   MAXIMUM_AMOUNT,
@@ -9,6 +18,8 @@ import {
   SaleCurrency,
   SalePaymentLine,
   VOUCHER_STATUS_ACTIVE,
+  currencyButtonColor,
+  currencyFontColor,
   currencyUsesInstallments,
   currencyUsesNsu,
   currencyUsesVoucher,
@@ -82,9 +93,51 @@ export class PaymentDialogComponent {
   protected readonly maximumNsuLength = MAXIMUM_NSU_LENGTH;
   protected readonly maximumVoucherCodeLength = MAXIMUM_VOUCHER_CODE_LENGTH;
   protected readonly formatMoney = formatMoney;
+  protected readonly currencyButtonColor = currencyButtonColor;
+  protected readonly currencyFontColor = currencyFontColor;
 
-  protected updateCurrency(event: Event): void {
-    this.currencyId.set(readValue(event));
+  @HostListener('document:keydown', ['$event'])
+  protected onDocumentKeyDown(event: KeyboardEvent): void {
+    if (event.altKey || event.metaKey) {
+      return;
+    }
+
+    const shortcut = normalizeShortcut(event);
+    if (shortcut.length === 0) {
+      return;
+    }
+
+    const currency = this.currencies().find(
+      (candidate) =>
+        candidate.shortcut !== null
+        && candidate.shortcut !== undefined
+        && candidate.shortcut.trim().toUpperCase() === shortcut,
+    );
+    if (currency === undefined) {
+      return;
+    }
+
+    if (shortcut.startsWith('F')) {
+      event.preventDefault();
+      this.selectCurrency(currency.currencyId);
+      return;
+    }
+
+    const target = event.target;
+    if (
+      target instanceof HTMLInputElement
+      || target instanceof HTMLTextAreaElement
+      || target instanceof HTMLSelectElement
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    this.selectCurrency(currency.currencyId);
+  }
+
+  protected selectCurrency(currencyId: string): void {
+    this.currencyId.set(currencyId);
     this.error.set(null);
   }
 
@@ -291,5 +344,22 @@ function readValue(event: Event): string {
   if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) {
     return target.value;
   }
+  return '';
+}
+
+function normalizeShortcut(event: KeyboardEvent): string {
+  const key = event.key;
+  if (key === undefined || key.length === 0) {
+    return '';
+  }
+
+  if (/^F([1-9]|1[0-2])$/.test(key)) {
+    return key.toUpperCase();
+  }
+
+  if (event.ctrlKey && /^[0-9]$/.test(key)) {
+    return `CTRL+${key}`;
+  }
+
   return '';
 }

@@ -75,6 +75,20 @@ export interface SaleCurrency {
   name: string;
   type: number;
   allowsChange: boolean;
+  shortcut?: string | null;
+  buttonColor?: string;
+  fontColor?: string;
+}
+
+export const DEFAULT_BUTTON_COLOR = '#f0f0f0';
+export const DEFAULT_FONT_COLOR = '#000000';
+
+export function currencyButtonColor(currency: SaleCurrency): string {
+  return currency.buttonColor?.trim() ? currency.buttonColor : DEFAULT_BUTTON_COLOR;
+}
+
+export function currencyFontColor(currency: SaleCurrency): string {
+  return currency.fontColor?.trim() ? currency.fontColor : DEFAULT_FONT_COLOR;
 }
 
 export interface SaleLookups {

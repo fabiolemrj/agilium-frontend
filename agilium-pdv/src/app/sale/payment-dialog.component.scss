@@ -153,14 +153,16 @@ h2 {
   display: grid;
 }
 
-label {
+label,
+.form-label {
   margin: 10px 0 6px;
   color: #35474f;
   font-size: 0.74rem;
   font-weight: 650;
 }
 
-label:first-of-type {
+label:first-of-type,
+.form-label:first-of-type {
   margin-top: 0;
 }
 
@@ -185,6 +187,61 @@ input:focus,
 select:focus {
   border-color: #3b9c8f;
   outline: 3px solid rgb(59 156 143 / 13%);
+}
+
+.currency-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.currency-button {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%);
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.currency-button:hover,
+.currency-button:focus-visible {
+  border-color: #16796f;
+  outline: none;
+}
+
+.currency-button.currency-selected {
+  border-color: #17212b;
+  box-shadow: 0 0 0 2px rgb(23 33 43 / 14%);
+}
+
+.currency-name {
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.currency-shortcut {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+
+.currency-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #7d8b92;
+  font-size: 0.74rem;
 }
 
 .add-button {
@@ -260,6 +317,10 @@ select:focus {
   }
 
   .payment-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .currency-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

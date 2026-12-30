@@ -60,13 +60,28 @@
       }
 
       <form class="payment-form" novalidate (submit)="addPayment($event)">
-        <label for="payment-currency">Forma de pagamento</label>
-        <select id="payment-currency" [value]="currencyId()" (change)="updateCurrency($event)">
-          <option value="">Selecione</option>
+        <span class="form-label" id="payment-currency-label">Forma de pagamento</span>
+        <div class="currency-grid" role="group" aria-labelledby="payment-currency-label">
           @for (currency of currencies(); track currency.currencyId) {
-            <option [value]="currency.currencyId">{{ currency.name }}</option>
+            <button
+              type="button"
+              class="currency-button"
+              [class.currency-selected]="currencyId() === currency.currencyId"
+              [attr.data-currency-option]="currency.currencyId"
+              [attr.aria-pressed]="currencyId() === currency.currencyId"
+              [style.background-color]="currencyButtonColor(currency)"
+              [style.color]="currencyFontColor(currency)"
+              (click)="selectCurrency(currency.currencyId)"
+            >
+              <span class="currency-name">{{ currency.name }}</span>
+              @if (currency.shortcut) {
+                <small class="currency-shortcut">{{ currency.shortcut }}</small>
+              }
+            </button>
+          } @empty {
+            <p class="currency-empty">Nenhuma forma de pagamento ativa cadastrada.</p>
           }
-        </select>
+        </div>
 
         @if (usesVoucher()) {
           <label for="payment-voucher">Código de barras ou número do vale</label>

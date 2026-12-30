@@ -153,13 +153,6 @@ describe('SalePageComponent', () => {
     fixture.detectChanges();
   }
 
-  function setSelect(selector: string, value: string): void {
-    const select = element().querySelector<HTMLSelectElement>(selector)!;
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-  }
-
   function searchProduct(query: string, quantity = '1'): void {
     setInput('#sale-product-query', query);
     setInput('#sale-item-quantity', quantity);
@@ -170,7 +163,8 @@ describe('SalePageComponent', () => {
   function addCashPayment(amount: string): void {
     element().querySelector<HTMLButtonElement>('[data-action="open-payment"]')!.click();
     fixture.detectChanges();
-    setSelect('#payment-currency', '101');
+    element().querySelector<HTMLButtonElement>('[data-currency-option="101"]')!.click();
+    fixture.detectChanges();
     setInput('#payment-amount', amount);
     element().querySelector<HTMLFormElement>('.payment-form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();

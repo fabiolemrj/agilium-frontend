@@ -11,10 +11,46 @@ describe('PaymentDialogComponent', () => {
   let cancelled = 0;
 
   const currencies: SaleCurrency[] = [
-    { currencyId: '101', code: '000001', name: 'DINHEIRO', type: 1, allowsChange: true },
-    { currencyId: '103', code: '000003', name: 'CREDITO', type: 3, allowsChange: false },
-    { currencyId: '104', code: '000004', name: 'DEBITO', type: 4, allowsChange: false },
-    { currencyId: '110', code: '000010', name: 'VALES', type: 10, allowsChange: false },
+    {
+      currencyId: '101',
+      code: '000001',
+      name: 'DINHEIRO',
+      type: 1,
+      allowsChange: true,
+      shortcut: 'F3',
+      buttonColor: '#008000',
+      fontColor: '#ffffff',
+    },
+    {
+      currencyId: '103',
+      code: '000003',
+      name: 'CREDITO',
+      type: 3,
+      allowsChange: false,
+      shortcut: 'F2',
+      buttonColor: '#ffff00',
+      fontColor: '#ff0000',
+    },
+    {
+      currencyId: '104',
+      code: '000004',
+      name: 'DEBITO',
+      type: 4,
+      allowsChange: false,
+      shortcut: 'F4',
+      buttonColor: '#000080',
+      fontColor: '#ffffff',
+    },
+    {
+      currencyId: '110',
+      code: '000010',
+      name: 'VALES',
+      type: 10,
+      allowsChange: false,
+      shortcut: 'Ctrl+9',
+      buttonColor: '#ff99cc',
+      fontColor: '#000000',
+    },
   ];
 
   function create(total: number, initial: SalePaymentLine[] = []): void {
@@ -31,10 +67,11 @@ describe('PaymentDialogComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  function setSelect(selector: string, value: string): void {
-    const select = element().querySelector<HTMLSelectElement>(selector)!;
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
+  function chooseCurrency(currencyId: string): void {
+    const button = element().querySelector<HTMLButtonElement>(
+      `[data-currency-option="${currencyId}"]`,
+    )!;
+    button.click();
     fixture.detectChanges();
   }
 
@@ -69,7 +106,7 @@ describe('PaymentDialogComponent', () => {
       'Selecione a forma de pagamento',
     );
 
-    setSelect('#payment-currency', '101');
+    chooseCurrency('101');
     add();
     expect(element().querySelector('[data-payment-error]')?.textContent).toContain(
       'valor maior que zero',
@@ -77,9 +114,70 @@ describe('PaymentDialogComponent', () => {
     expect(results.length).toBe(0);
   });
 
+  it('renders the currency buttons with the registered colors and shortcuts', () => {
+    create(10);
+
+    const buttons = element().querySelectorAll<HTMLButtonElement>('[data-currency-option]');
+    expect(buttons.length).toBe(4);
+
+    const cash = element().querySelector<HTMLButtonElement>('[data-currency-option="101"]')!;
+    expect(cash.style.backgroundColor).toBe('rgb(0, 128, 0)');
+    expect(cash.style.color).toBe('rgb(255, 255, 255)');
+    expect(cash.textContent).toContain('DINHEIRO');
+    expect(cash.textContent).toContain('F3');
+    expect(cash.getAttribute('aria-pressed')).toBe('false');
+
+    const voucher = element().querySelector<HTMLButtonElement>('[data-currency-option="110"]')!;
+    expect(voucher.style.backgroundColor).toBe('rgb(255, 153, 204)');
+    expect(voucher.style.color).toBe('rgb(0, 0, 0)');
+    expect(voucher.textContent).toContain('Ctrl+9');
+
+    cash.click();
+    fixture.detectChanges();
+    expect(cash.getAttribute('aria-pressed')).toBe('true');
+    expect(cash.classList).toContain('currency-selected');
+  });
+
+  it('falls back to the default colors when the currency has none', () => {
+    fixture = TestBed.createComponent(PaymentDialogComponent);
+    fixture.componentRef.setInput('currencies', [
+      { currencyId: '120', code: '000020', name: 'SEM COR', type: 99, allowsChange: false },
+    ]);
+    fixture.componentRef.setInput('total', 10);
+    fixture.componentRef.setInput('initial', []);
+    fixture.detectChanges();
+
+    const button = element().querySelector<HTMLButtonElement>('[data-currency-option="120"]')!;
+    expect(button.style.backgroundColor).toBe('rgb(240, 240, 240)');
+    expect(button.style.color).toBe('rgb(0, 0, 0)');
+    expect(button.textContent).not.toContain('F');
+  });
+
+  it('selects the currency by its registered shortcut', () => {
+    create(10);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F3' }));
+    fixture.detectChanges();
+    expect(
+      element().querySelector('[data-currency-option="101"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '9', ctrlKey: true }));
+    fixture.detectChanges();
+    expect(
+      element().querySelector('[data-currency-option="110"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7' }));
+    fixture.detectChanges();
+    expect(
+      element().querySelector('[data-currency-option="110"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
   it('adds a cash payment and confirms when the total is covered', () => {
     create(10);
-    setSelect('#payment-currency', '101');
+    chooseCurrency('101');
     setInput('#payment-amount', '10,00');
     add();
 
@@ -96,11 +194,11 @@ describe('PaymentDialogComponent', () => {
 
   it('shows NSU for cards and installments only for credit card', () => {
     create(50);
-    setSelect('#payment-currency', '104');
+    chooseCurrency('104');
     expect(element().querySelector('#payment-nsu')).not.toBeNull();
     expect(element().querySelector('#payment-installments')).toBeNull();
 
-    setSelect('#payment-currency', '103');
+    chooseCurrency('103');
     expect(element().querySelector('#payment-nsu')).not.toBeNull();
     expect(element().querySelector('#payment-installments')).not.toBeNull();
 
@@ -118,7 +216,7 @@ describe('PaymentDialogComponent', () => {
 
   it('requires and looks up the voucher code for voucher currencies', () => {
     create(21.5);
-    setSelect('#payment-currency', '110');
+    chooseCurrency('110');
     add();
     expect(element().querySelector('[data-payment-error]')?.textContent).toContain(
       'código de barras ou número do vale',
@@ -147,7 +245,7 @@ describe('PaymentDialogComponent', () => {
 
   it('rejects inactive vouchers and unknown vouchers', () => {
     create(10);
-    setSelect('#payment-currency', '110');
+    chooseCurrency('110');
     setInput('#payment-voucher', '000003');
     add();
     httpTesting.expectOne('/api/v1/pdv/venda/vale?code=000003').flush({
@@ -177,7 +275,7 @@ describe('PaymentDialogComponent', () => {
 
   it('computes change and blocks change with non-change currencies', () => {
     create(10);
-    setSelect('#payment-currency', '103');
+    chooseCurrency('103');
     setInput('#payment-amount', '10,00');
     add();
 
@@ -185,7 +283,7 @@ describe('PaymentDialogComponent', () => {
       element().querySelector<HTMLButtonElement>('[data-action="confirm-payment"]')!.disabled,
     ).toBe(false);
 
-    setSelect('#payment-currency', '101');
+    chooseCurrency('101');
     setInput('#payment-amount', '5,00');
     add();
     expect(element().querySelector('[data-payment-change]')?.textContent?.trim()).toBe('5,00');
@@ -201,7 +299,7 @@ describe('PaymentDialogComponent', () => {
       fixture.detectChanges();
     }
 
-    setSelect('#payment-currency', '101');
+    chooseCurrency('101');
     setInput('#payment-amount', '20,00');
     add();
     expect(element().querySelector('[data-payment-change]')?.textContent?.trim()).toBe('10,00');
