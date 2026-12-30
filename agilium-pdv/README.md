@@ -37,7 +37,10 @@ Fora do projeto Delphi:
     exibidas como **botões com as cores do cadastro de moedas** (`COR_BOTAO` e
     `COR_FONTE` convertidas em hexadecimal pela PDV API) e a tecla de atalho
     (`TECLA_ATALHO`) no próprio botão, com seleção pelo clique ou pelo atalho
-    (`F2`–`F12` e `Ctrl+0`–`Ctrl+9`); valor, NSU para cartões, parcelas para
+    (`F2`–`F12` e `Ctrl+0`–`Ctrl+9`); ao selecionar a moeda o campo **Valor é
+    preenchido automaticamente com o restante da venda** (ou com o total, quando
+    nada foi pago ainda) e fica vazio quando a venda já está quitada ou para
+    moedas de vale (que usam o valor do vale); NSU para cartões, parcelas para
     crédito, vale por código de barras/número (`GET /api/v1/pdv/venda/vale`),
     cálculo de pago/falta/troco, bloqueio de troco quando formas sem troco já
     quitam a venda e remoção de pagamentos;

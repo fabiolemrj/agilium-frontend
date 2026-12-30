@@ -139,6 +139,15 @@ export class PaymentDialogComponent {
   protected selectCurrency(currencyId: string): void {
     this.currencyId.set(currencyId);
     this.error.set(null);
+
+    const currency = this.currencies().find((candidate) => candidate.currencyId === currencyId);
+    if (currency === undefined || currencyUsesVoucher(currency.type)) {
+      this.amount.set('');
+      return;
+    }
+
+    const remaining = this.remaining();
+    this.amount.set(remaining > 0 ? formatAmountInput(remaining) : '');
   }
 
   protected updateAmount(event: Event): void {
@@ -345,6 +354,13 @@ function readValue(event: Event): string {
     return target.value;
   }
   return '';
+}
+
+function formatAmountInput(value: number): string {
+  return roundMoney(value).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 function normalizeShortcut(event: KeyboardEvent): string {

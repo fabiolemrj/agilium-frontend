@@ -107,6 +107,7 @@ describe('PaymentDialogComponent', () => {
     );
 
     chooseCurrency('101');
+    setInput('#payment-amount', '');
     add();
     expect(element().querySelector('[data-payment-error]')?.textContent).toContain(
       'valor maior que zero',
@@ -136,6 +137,48 @@ describe('PaymentDialogComponent', () => {
     fixture.detectChanges();
     expect(cash.getAttribute('aria-pressed')).toBe('true');
     expect(cash.classList).toContain('currency-selected');
+  });
+
+  it('fills the amount with the total when a currency is selected with nothing paid', () => {
+    create(10);
+
+    chooseCurrency('101');
+    expect(element().querySelector<HTMLInputElement>('#payment-amount')!.value).toBe('10,00');
+
+    add();
+    expect(element().querySelector('[data-payment-paid]')?.textContent?.trim()).toBe('10,00');
+  });
+
+  it('fills the amount with the remaining value on partial payment', () => {
+    create(25.9);
+    chooseCurrency('101');
+    expect(element().querySelector<HTMLInputElement>('#payment-amount')!.value).toBe('25,90');
+
+    setInput('#payment-amount', '20,00');
+    add();
+    expect(element().querySelector('[data-payment-remaining]')?.textContent?.trim()).toBe('5,90');
+
+    chooseCurrency('103');
+    expect(element().querySelector<HTMLInputElement>('#payment-amount')!.value).toBe('5,90');
+
+    add();
+    expect(element().querySelector('[data-payment-remaining]')?.textContent?.trim()).toBe('0,00');
+    expect(element().querySelector('[data-payment-paid]')?.textContent?.trim()).toBe('25,90');
+  });
+
+  it('clears the amount when the sale is already fully paid', () => {
+    create(10);
+    chooseCurrency('101');
+    add();
+
+    chooseCurrency('101');
+    expect(element().querySelector<HTMLInputElement>('#payment-amount')!.value).toBe('');
+  });
+
+  it('keeps the amount empty for voucher currencies', () => {
+    create(21.5);
+    chooseCurrency('110');
+    expect(element().querySelector<HTMLInputElement>('#payment-amount')!.value).toBe('');
   });
 
   it('falls back to the default colors when the currency has none', () => {
