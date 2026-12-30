@@ -10,8 +10,10 @@ const maxInt64 = BigInt('9223372036854775807');
 export class AuthService {
   private readonly accessTokenState = signal<string | null>(null);
   private readonly currentUserState = signal<AuthenticatedUser | null>(null);
+  private readonly currentCompanyState = signal<CompanyOption | null>(null);
 
   readonly currentUser: Signal<AuthenticatedUser | null> = this.currentUserState.asReadonly();
+  readonly currentCompany: Signal<CompanyOption | null> = this.currentCompanyState.asReadonly();
 
   constructor(private readonly http: HttpClient) {}
 
@@ -19,7 +21,7 @@ export class AuthService {
     return this.http.get<CompanyOption[]>(`${environment.apiBaseUrl}/auth/companies`);
   }
 
-  login(request: LoginRequest): Observable<LoginResponse> {
+  login(request: LoginRequest, company?: CompanyOption): Observable<LoginResponse> {
     if (!/^[1-9]\d{0,18}$/.test(request.companyId) || BigInt(request.companyId) > maxInt64) {
       return throwError(() => new Error('COMPANY_ID_INVALID'));
     }
@@ -38,6 +40,11 @@ export class AuthService {
 
           this.accessTokenState.set(response.accessToken);
           this.currentUserState.set(response.user);
+          this.currentCompanyState.set(
+            company && company.companyId === request.companyId
+              ? company
+              : { companyId: request.companyId, displayName: '' },
+          );
         }),
       );
   }
@@ -53,5 +60,6 @@ export class AuthService {
   clearSession(): void {
     this.accessTokenState.set(null);
     this.currentUserState.set(null);
+    this.currentCompanyState.set(null);
   }
 }

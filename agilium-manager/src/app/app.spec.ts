@@ -121,6 +121,9 @@ describe('App', () => {
     expect(router.url).toBe('/dashboard');
     expect(compiled.querySelector('h1')?.textContent).toContain('Painel');
     expect(compiled.querySelector('.profile-copy strong')?.textContent).toBe('Operador');
+    expect(compiled.querySelector('[data-topbar-company]')?.textContent).toContain(
+      'Example company',
+    );
   });
 
   it('should display an authentication error from the API', async () => {

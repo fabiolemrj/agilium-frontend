@@ -20,6 +20,12 @@
         <span class="topbar-mode"><span class="status-dot"></span> Sessão autenticada</span>
         <span class="topbar-divider" aria-hidden="true"></span>
         @if (currentUser(); as user) {
+          @if (companyLabel(); as company) {
+            <span class="topbar-company" data-topbar-company title="Empresa da sessão">
+              <small>Empresa</small>
+              <strong>{{ company }}</strong>
+            </span>
+          }
           <span class="account-name">{{ user.displayName }}</span>
           <button class="logout-button" type="button" data-action="logout" (click)="logout()">
             Sair

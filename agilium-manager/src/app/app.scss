@@ -297,6 +297,30 @@
   background: #e4e9ea;
 }
 
+.topbar-company {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.topbar-company small {
+  color: #7b8a90;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.topbar-company strong {
+  max-width: 220px;
+  overflow: hidden;
+  color: #26373e;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .account-mark {
   display: grid;
   place-items: center;
@@ -417,6 +441,10 @@ main {
   .topbar-mode span {
     width: 8px;
     height: 8px;
+  }
+
+  .topbar-company strong {
+    max-width: 120px;
   }
 
   .mobile-backdrop {

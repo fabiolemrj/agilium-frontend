@@ -88,8 +88,9 @@ export class LoginPageComponent implements OnInit {
 
     this.errorMessage.set(null);
     this.submitting.set(true);
+    const company = this.companies().find((item) => item.companyId === request.companyId);
     this.auth
-      .login(request)
+      .login(request, company)
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => {

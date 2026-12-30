@@ -95,6 +95,18 @@ describe('AuthService', () => {
     httpTesting.expectNone('/api/v1/auth/login');
   });
 
+  it('keeps the company selected at login and clears it when ending the session', () => {
+    auth
+      .login(loginRequest, { companyId: '7', displayName: 'Example company' })
+      .subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush(loginResponse);
+
+    expect(auth.currentCompany()).toEqual({ companyId: '7', displayName: 'Example company' });
+
+    auth.clearSession();
+    expect(auth.currentCompany()).toBeNull();
+  });
+
   it('adds the bearer token only to same-origin requests', () => {
     auth.login(loginRequest).subscribe();
     httpTesting.expectOne('/api/v1/auth/login').flush(loginResponse);
