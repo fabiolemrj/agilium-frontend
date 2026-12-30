@@ -113,8 +113,9 @@ Fora do projeto Delphi:
   (`Manutenção → Configurações do Sistema` no legado):
   - consome `GET /api/v1/pdv/configuracoes?machine=...` (o nome da máquina vem
     do `localStorage`, `agilium.pdv.machineName`);
-  - resumo com empresa, máquina, quantidade de configurações preenchidas e de
-    não configuradas, além do aviso de somente leitura;
+  - resumo com máquina, quantidade de configurações preenchidas e de não
+    configuradas, além do aviso de somente leitura (o id da empresa não é
+    exibido na tela);
   - **áreas em abas** (`role="tablist"`, `[data-settings-tab]`): uma aba por
     grupo retornado pela API (`pdv`, `pre-venda`, `caixa`, `fiscal`,
     `entrega`, `email`, `certificado` e `machine` quando a máquina tem PDV

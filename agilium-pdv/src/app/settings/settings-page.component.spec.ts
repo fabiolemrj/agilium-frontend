@@ -162,7 +162,11 @@ describe('SettingsPageComponent', () => {
     expect(element().querySelector('[data-readonly-note]')?.textContent).toContain(
       'configurado ou não configurado',
     );
-    expect(element().querySelector('[data-company-id]')?.textContent).toContain('170125212778496001');
+    expect(element().querySelector('[data-company-id]')).toBeNull();
+    expect(element().querySelector('[data-settings-summary]')?.textContent).not.toContain(
+      '170125212778496001',
+    );
+    expect(element().textContent).not.toContain('170125212778496001');
     expect(element().querySelector('[data-machine-name]')?.textContent).toContain('Não informada');
     expect(element().querySelector('[data-filled-count]')?.textContent).toContain('3 de 5');
     expect(element().querySelector('[data-missing-count]')?.textContent?.trim()).toBe('2');

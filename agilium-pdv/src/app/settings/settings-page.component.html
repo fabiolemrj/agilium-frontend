@@ -39,10 +39,6 @@
   } @else if (settings(); as data) {
     <section class="settings-summary" aria-label="Resumo das configurações" data-settings-summary>
       <div>
-        <span>Empresa</span>
-        <strong data-company-id>{{ data.companyId }}</strong>
-      </div>
-      <div>
         <span>Máquina</span>
         <strong data-machine-name>{{ machineName() || 'Não informada' }}</strong>
       </div>
