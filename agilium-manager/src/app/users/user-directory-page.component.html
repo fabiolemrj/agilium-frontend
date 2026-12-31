@@ -86,7 +86,6 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">ID</th>
               <th scope="col">Nome</th>
               <th scope="col">Usuário</th>
               <th scope="col">E-mail</th>
@@ -100,11 +99,20 @@
           <tbody>
             @for (user of users(); track user.userId) {
               <tr>
-                <td class="user-id">
-                  <a [routerLink]="['/users', user.userId]">{{ user.userId }}</a>
-                </td>
                 <td>{{ user.displayName || '—' }}</td>
-                <td>{{ user.userName }}</td>
+                <td class="user-login">
+                  @if (user.userName) {
+                    <a
+                      [routerLink]="['/users', user.userId]"
+                      [attr.aria-label]="'Abrir usuário ' + user.userName"
+                      data-user-link
+                    >
+                      {{ user.userName }}
+                    </a>
+                  } @else {
+                    —
+                  }
+                </td>
                 <td>{{ user.email || '—' }}</td>
                 <td>{{ user.profileName || '—' }}</td>
                 <td>

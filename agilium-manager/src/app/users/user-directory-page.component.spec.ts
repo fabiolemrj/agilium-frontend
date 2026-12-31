@@ -111,14 +111,24 @@ describe('UserDirectoryPageComponent', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('9223372036854775807');
+    expect(text).not.toContain('9223372036854775807');
     expect(text).toContain('Synthetic Active User');
     expect(text).toContain('synthetic-active');
     expect(text).toContain('inactive@example.test');
     expect(text).toContain('Operator');
     expect(text).toContain('Ativo');
     expect(text).toContain('Inativo');
-    expect((fixture.nativeElement as HTMLElement).querySelector('.user-id a')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.user-id')).toBeNull();
+    const headers = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('table thead th'),
+    ).map((th) => th.textContent?.trim());
+    expect(headers).toEqual(['Nome', 'Usuário', 'E-mail', 'Perfil', 'Status']);
+    const firstRowLink = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'table tbody tr td a',
+    )!;
+    expect(firstRowLink.getAttribute('href')).toBe('/users/9223372036854775807');
+    expect(firstRowLink.textContent?.trim()).toBe('synthetic-active');
+    expect(firstRowLink.getAttribute('aria-label')).toBe('Abrir usuário synthetic-active');
     expect(text).not.toContain('password');
     expect(text).not.toContain('CPF');
 
