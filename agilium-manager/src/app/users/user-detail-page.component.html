@@ -144,13 +144,12 @@
                   type="checkbox"
                   class="company-checkbox"
                   [checked]="company.authorized"
-                  [attr.aria-label]="'Autorizar ' + (company.displayName || company.companyId)"
+                  [attr.aria-label]="'Autorizar ' + (company.displayName || 'empresa')"
                   [attr.data-company-checkbox]="company.companyId"
                   (change)="toggleCompany(company.companyId)"
                 />
               }
               <span class="company-name">{{ company.displayName || '—' }}</span>
-              <span class="company-id">ID {{ company.companyId }}</span>
               <span class="company-status" [class.company-status-authorized]="company.authorized">
                 {{ company.authorized ? 'Autorizada' : 'Não autorizada' }}
               </span>

@@ -96,6 +96,14 @@ describe('UserDetailPageComponent', () => {
     expect(text).toContain('Não autorizada');
     expect(text).not.toContain('Salvar');
     expect(fixture.nativeElement.querySelectorAll('.company-row').length).toBe(2);
+    expect(fixture.nativeElement.querySelector('.company-id')).toBeNull();
+    expect(text).not.toContain('ID 1');
+    expect(text).not.toContain('ID 2');
+    expect(
+      Array.from(element().querySelectorAll<HTMLElement>('.company-row')).map((row) =>
+        (row.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Main Company Autorizada', 'Other Company Não autorizada']);
   });
 
   it('shows not-found when the user does not exist', () => {
