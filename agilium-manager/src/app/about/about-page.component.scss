@@ -1,0 +1,91 @@
+.about-card {
+  margin-top: 20px;
+  padding: 22px 24px;
+  border: 1px solid #e1e8e9;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.about-card h2 {
+  margin: 0 0 14px;
+  color: #17212b;
+  font-family: Manrope, 'DM Sans', sans-serif;
+  font-size: 1.05rem;
+}
+
+.about-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.about-logo {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf5f4;
+}
+
+.about-logo img {
+  width: 30px;
+  height: 30px;
+}
+
+.about-brand strong {
+  display: block;
+  color: #17212b;
+  font-family: Manrope, 'DM Sans', sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.about-brand p {
+  margin: 2px 0 0;
+  color: #71808a;
+  font-size: 0.84rem;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px 22px;
+  margin: 20px 0 0;
+}
+
+.about-grid dt {
+  color: #71818c;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.about-grid dd {
+  margin: 5px 0 0;
+  color: #26363e;
+  font-size: 0.86rem;
+  word-break: break-word;
+}
+
+.about-grid a {
+  color: #147c73;
+  text-decoration: none;
+}
+
+.about-grid a:hover,
+.about-grid a:focus-visible {
+  text-decoration: underline;
+}
+
+.about-warning {
+  color: #9c3d3d;
+  font-weight: 650;
+}
+
+.about-note {
+  margin: 18px 0 0;
+  color: #71808a;
+  font-size: 0.78rem;
+}

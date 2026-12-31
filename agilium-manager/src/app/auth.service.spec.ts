@@ -124,6 +124,28 @@ describe('AuthService', () => {
     expect(auth.currentUser()).toBeNull();
   });
 
+  it('logs out through the API before clearing the session', () => {
+    auth.login(loginRequest).subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush(loginResponse);
+
+    auth.logout();
+
+    const request = httpTesting.expectOne('/api/v1/auth/logout');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer signed-token');
+    request.flush(null);
+
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.currentUser()).toBeNull();
+  });
+
+  it('does not call the logout endpoint when there is no session', () => {
+    auth.logout();
+
+    httpTesting.expectNone('/api/v1/auth/logout');
+    expect(auth.isAuthenticated()).toBe(false);
+  });
+
   it('clears the session when an authenticated request receives 401', () => {
     auth.login(loginRequest).subscribe();
     httpTesting.expectOne('/api/v1/auth/login').flush(loginResponse);

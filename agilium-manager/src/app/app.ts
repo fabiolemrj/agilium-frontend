@@ -87,7 +87,12 @@ export class App {
     },
     {
       label: 'Manutenção',
-      items: [{ label: 'Configurações', route: '/settings', icon: '⚙' }],
+      items: [
+        { label: 'Configurações', route: '/settings', icon: '⚙' },
+        { label: 'Log do sistema', route: '/audit-logs', icon: '⧉' },
+        { label: 'Ajuda', route: '/help', icon: '?' },
+        { label: 'Sobre', route: '/about', icon: 'ⓘ' },
+      ],
     },
   ];
 
@@ -104,7 +109,7 @@ export class App {
   }
 
   protected logout(): void {
-    this.auth.clearSession();
+    this.auth.logout();
     void this.router.navigateByUrl('/login');
   }
 }

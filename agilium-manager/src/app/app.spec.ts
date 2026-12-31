@@ -57,6 +57,20 @@ describe('App', () => {
     expect(link?.textContent).toContain('Configurações');
   });
 
+  it('exposes the maintenance screens in the sidebar navigation', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    for (const [route, label] of [
+      ['/audit-logs', 'Log do sistema'],
+      ['/help', 'Ajuda'],
+      ['/about', 'Sobre'],
+    ]) {
+      const link = element.querySelector<HTMLAnchorElement>(`.sidebar-nav a[href="${route}"]`);
+      expect(link?.textContent).toContain(label);
+    }
+  });
+
   it('should redirect unauthenticated users to login', async () => {
     const fixture = TestBed.createComponent(App);
     const httpTesting = TestBed.inject(HttpTestingController);

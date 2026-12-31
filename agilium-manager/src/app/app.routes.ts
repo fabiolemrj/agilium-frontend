@@ -207,6 +207,22 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./settings/settings-page.component').then((m) => m.SettingsPageComponent),
       },
+      {
+        path: 'audit-logs',
+        loadComponent: () =>
+          import('./audit-logs/audit-logs-page.component').then(
+            (m) => m.AuditLogsPageComponent,
+          ),
+      },
+      {
+        path: 'help',
+        loadComponent: () => import('./help/help-page.component').then((m) => m.HelpPageComponent),
+      },
+      {
+        path: 'about',
+        loadComponent: () =>
+          import('./about/about-page.component').then((m) => m.AboutPageComponent),
+      },
       { path: '**', component: NotFoundPageComponent },
     ],
   },

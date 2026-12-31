@@ -1,0 +1,123 @@
+<section class="page help-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">MANUTENÇÃO</p>
+      <h1>Ajuda</h1>
+      <p class="page-description">
+        Consulte os tópicos de ajuda do sistema. A pesquisa usa as palavras-chave de cada tópico,
+        como no legado.
+      </p>
+    </div>
+    <div class="heading-actions">
+      <span class="readonly-badge" data-readonly-badge>Somente leitura</span>
+      <button
+        type="button"
+        class="primary-action"
+        data-action="refresh"
+        [disabled]="state() === 'loading'"
+        (click)="reload()"
+      >
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  <form class="search-form" role="search" (submit)="submitSearch($event)">
+    <div class="search-field">
+      <label for="help-search">Localizar por assunto</label>
+      <div class="search-controls">
+        <input
+          id="help-search"
+          type="search"
+          [maxLength]="maxSearchLength"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+        <button type="submit" data-action="search">Localizar</button>
+      </div>
+    </div>
+    <div class="filter-actions">
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="clear-search"
+        (click)="clearSearch()"
+      >
+        Limpar pesquisa
+      </button>
+    </div>
+  </form>
+
+  @if (state() === 'loading') {
+    <p class="state-message" data-state="loading" role="status">Carregando ajuda...</p>
+  } @else if (state() === 'forbidden') {
+    <p class="state-message state-error" data-state="forbidden" role="alert">
+      Sem permissão para consultar a ajuda. Verifique as permissões do seu perfil.
+    </p>
+  } @else if (state() === 'error') {
+    <div class="state-message state-error" data-state="error" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="secondary-button" (click)="reload()">Tentar novamente</button>
+    </div>
+  } @else if (!hasArticles()) {
+    <p class="state-message" data-state="empty" role="status">
+      Nenhum tópico de ajuda encontrado para a pesquisa informada.
+    </p>
+  } @else {
+    <div class="help-layout">
+      <nav class="help-index" aria-label="Índice de ajuda">
+        <h2 class="help-index-title">
+          {{ appliedSearch() ? 'Resultados' : 'Índice' }} · {{ articles().length }}
+        </h2>
+        <ul class="help-list">
+          @for (item of articles(); track item.id) {
+            <li>
+              <button
+                type="button"
+                class="help-item"
+                [class.help-item-active]="selectedId() === item.id"
+                [attr.aria-pressed]="selectedId() === item.id"
+                [attr.data-help-item]="item.id"
+                (click)="selectArticle(item.id)"
+              >
+                <strong>{{ item.title }}</strong>
+                @if (keywords(item).length > 0) {
+                  <small>{{ keywords(item).slice(0, 4).join(' · ') }}</small>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </nav>
+
+      <section class="help-content" aria-live="polite" data-help-content>
+        @if (articleLoading()) {
+          <p class="state-message" data-state="article-loading" role="status">
+            Carregando tópico...
+          </p>
+        } @else if (articleError()) {
+          <p class="action-message action-error" role="alert">{{ articleError() }}</p>
+        } @else if (article(); as current) {
+          <header class="help-content-header">
+            <h2 data-help-title>{{ current.title }}</h2>
+            @if (articleKeywords().length > 0) {
+              <div class="help-keywords">
+                @for (keyword of articleKeywords(); track keyword) {
+                  <span class="help-keyword">{{ keyword }}</span>
+                }
+              </div>
+            }
+          </header>
+          <div class="help-body" data-help-body>{{ current.content }}</div>
+        } @else {
+          <p class="state-message" role="status">Selecione um tópico no índice.</p>
+        }
+      </section>
+    </div>
+  }
+</section>

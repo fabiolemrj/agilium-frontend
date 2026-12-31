@@ -57,6 +57,16 @@ export class AuthService {
     return this.accessTokenState() !== null;
   }
 
+  logout(): void {
+    if (this.accessTokenState() !== null) {
+      this.http.post(`${environment.apiBaseUrl}/auth/logout`, null).subscribe({
+        error: () => undefined,
+      });
+    }
+
+    this.clearSession();
+  }
+
   clearSession(): void {
     this.accessTokenState.set(null);
     this.currentUserState.set(null);
