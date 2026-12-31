@@ -93,9 +93,26 @@ describe('CompaniesPageComponent', () => {
     expect(text).toContain('Inativo');
     expect(text).not.toContain('Salvar');
     expect(fixture.nativeElement.querySelectorAll('table tbody tr').length).toBe(2);
+
+    const headers = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('table thead th'),
+    ).map((header) => header.textContent?.trim());
+    expect(headers).toEqual(['Nome', 'Usuário', 'Status']);
+    expect(headers).not.toContain('ID');
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'table tbody tr td a',
+    )!;
+    expect(link.getAttribute('href')).toBe('/users/10');
+    expect(link.textContent?.trim()).toBe('person1');
+    expect(link.getAttribute('aria-label')).toBe('Abrir usuário person1');
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('table tbody tr td a')?.getAttribute('href'),
-    ).toBe('/users/10');
+      (fixture.nativeElement as HTMLElement).querySelector('table tbody tr td.user-id'),
+    ).toBeNull();
+    const cells = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('table tbody tr:first-child td'),
+    ).map((cell) => cell.textContent?.trim());
+    expect(cells).toEqual(['Person 1', 'person1', 'Ativo']);
     expect(fixture.nativeElement.querySelector('[data-action="new-company"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-action="edit-company"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-action="delete-company"]')).toBeNull();

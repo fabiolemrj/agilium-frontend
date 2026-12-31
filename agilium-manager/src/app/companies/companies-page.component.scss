@@ -241,18 +241,14 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.user-id {
-  color: #829098;
-  font-variant-numeric: tabular-nums;
-}
-
-.user-id a {
+.user-login a {
   color: #147c73;
   font-weight: 600;
+  text-decoration: none;
 }
 
-.user-id a:hover,
-.user-id a:focus-visible {
+.user-login a:hover,
+.user-login a:focus-visible {
   outline: none;
   text-decoration: underline;
 }
