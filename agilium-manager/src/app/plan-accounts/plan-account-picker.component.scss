@@ -1,0 +1,101 @@
+.picker-dialog {
+  width: min(100%, 640px);
+}
+
+.picker-hint {
+  margin: 0 0 12px;
+  color: #71818c;
+  font-size: 0.78rem;
+}
+
+.picker-search {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.picker-search input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #26363e;
+  font: inherit;
+  font-weight: 400;
+}
+
+.picker-list {
+  display: grid;
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+  background: #fff;
+  list-style: none;
+}
+
+.picker-list li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-bottom: 1px solid #eef3f3;
+  color: #26363e;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.picker-list li:last-child {
+  border-bottom: 0;
+}
+
+.picker-list li:hover,
+.picker-list li:focus-visible {
+  background: #f1f8f7;
+}
+
+.picker-list li.selected {
+  background: #e7f5ef;
+  color: #0e5f58;
+}
+
+.picker-list li.disabled {
+  color: #8a99a2;
+  cursor: not-allowed;
+}
+
+.picker-list li.disabled:hover {
+  background: transparent;
+}
+
+.picker-code {
+  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-weight: 700;
+}
+
+.picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-meta {
+  color: #71818c;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.picker-empty {
+  display: block;
+  padding: 22px 14px;
+  color: #71818c;
+  font-size: 0.82rem;
+  text-align: center;
+}

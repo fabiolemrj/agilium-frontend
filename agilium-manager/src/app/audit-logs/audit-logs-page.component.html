@@ -1,0 +1,370 @@
+<section class="page audit-logs-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">MANUTENÇÃO</p>
+      <h1>Log do sistema</h1>
+      <p class="page-description">
+        Auditoria das operações registradas no sistema e dos erros capturados, conforme o log do
+        legado.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (activeTab() === 'system' && canExport()) {
+        <button type="button" class="secondary-button" data-action="export" (click)="exportCsv()">
+          Exportar CSV
+        </button>
+      }
+      @if (activeTab() === 'system' && canClear()) {
+        <button
+          type="button"
+          class="secondary-button danger"
+          data-action="clear-log"
+          (click)="requestClear()"
+        >
+          Limpar log
+        </button>
+      }
+      <button
+        type="button"
+        class="primary-action"
+        data-action="refresh"
+        [disabled]="state() === 'loading'"
+        (click)="reload()"
+      >
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  <div class="audit-tabs" role="tablist" aria-label="Logs do sistema">
+    <button
+      type="button"
+      role="tab"
+      class="audit-tab"
+      [class.audit-tab-active]="activeTab() === 'system'"
+      [attr.aria-selected]="activeTab() === 'system'"
+      data-audit-tab="system"
+      (click)="selectTab('system')"
+    >
+      Log do sistema
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="audit-tab"
+      [class.audit-tab-active]="activeTab() === 'errors'"
+      [attr.aria-selected]="activeTab() === 'errors'"
+      data-audit-tab="errors"
+      (click)="selectTab('errors')"
+    >
+      Log de erros
+    </button>
+  </div>
+
+  <form class="search-form" role="search" (submit)="applyFilters($event)">
+    <div class="search-field">
+      <label for="audit-search">Buscar na descrição, usuário ou tela</label>
+      <div class="search-controls">
+        <input
+          id="audit-search"
+          type="search"
+          [maxLength]="maxSearchLength"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="audit-user">Usuário</label>
+      <input
+        id="audit-user"
+        type="text"
+        [maxLength]="maxUserLength"
+        autocomplete="off"
+        [value]="userText()"
+        (input)="updateUser($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="audit-from">De</label>
+      <input
+        id="audit-from"
+        type="date"
+        [value]="fromDate()"
+        (input)="updateFrom($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="audit-to">Até</label>
+      <input id="audit-to" type="date" [value]="toDate()" (input)="updateTo($event)" />
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="primary-action" data-action="apply-filters">Filtrar</button>
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="clear-filters"
+        (click)="clearFilters()"
+      >
+        Limpar filtros
+      </button>
+    </div>
+  </form>
+
+  @if (feedback()) {
+    <p class="action-message" role="status" data-audit-feedback>{{ feedback() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-audit-error>{{ actionError() }}</p>
+  }
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando log do sistema...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar o log do sistema. Verifique as permissões do seu perfil.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="secondary-button" (click)="reload()">Tentar novamente</button>
+      </div>
+    } @else if (totalCount() === 0) {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhum registro encontrado para os filtros informados.
+      </p>
+    } @else if (activeTab() === 'system') {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data/Hora</th>
+              <th scope="col">Usuário</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Tela</th>
+              <th scope="col">Máquina</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of logItems(); track item.id) {
+              <tr [attr.data-audit-row]="item.id">
+                <td class="code">{{ dateTime(item.logDate, item.logTime) }}</td>
+                <td>{{ item.userName || '—' }}</td>
+                <td class="description-cell" [title]="item.description || ''">
+                  {{ item.description || '—' }}
+                </td>
+                <td>{{ item.screen || '—' }}</td>
+                <td>{{ item.machine || '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="row-button"
+                      [attr.data-action]="'detail-' + item.id"
+                      (click)="openDetail(item.id)"
+                    >
+                      Detalhes
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data/Hora</th>
+              <th scope="col">Usuário</th>
+              <th scope="col">Erro</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Máquina</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of errorItems(); track item.id) {
+              <tr [attr.data-audit-row]="item.id">
+                <td class="code">{{ dateTime(item.logDate, item.logTime) }}</td>
+                <td>{{ item.userName || '—' }}</td>
+                <td class="description-cell" [title]="item.error || ''">
+                  {{ item.error || '—' }}
+                </td>
+                <td>{{ item.kind || '—' }}</td>
+                <td>{{ item.machine || '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="row-button"
+                      [attr.data-action]="'detail-' + item.id"
+                      (click)="openDetail(item.id)"
+                    >
+                      Detalhes
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (state() === 'ready') {
+    <nav class="pagination" aria-label="Paginação do log">
+      <p>
+        Página {{ page() }} de {{ totalPages() }} · {{ totalCount() }} registro(s)
+      </p>
+      <div class="pagination-controls">
+        <button
+          type="button"
+          data-action="previous-page"
+          aria-label="Página anterior"
+          [disabled]="!hasPrevious()"
+          (click)="previousPage()"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          data-action="next-page"
+          aria-label="Próxima página"
+          [disabled]="!hasNext()"
+          (click)="nextPage()"
+        >
+          ›
+        </button>
+      </div>
+    </nav>
+  }
+
+  @if (detailOpen()) {
+    <div class="audit-modal-backdrop" role="presentation" (click)="closeDetail()"></div>
+    <section
+      class="audit-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detalhe do registro"
+      data-audit-detail
+    >
+      <header class="audit-modal-header">
+        <h2>Detalhe do registro</h2>
+        <button
+          type="button"
+          class="row-button"
+          data-action="close-detail"
+          (click)="closeDetail()"
+        >
+          Fechar
+        </button>
+      </header>
+
+      @if (detailLoading()) {
+        <p class="state-message" role="status">Carregando detalhe...</p>
+      } @else if (detailError()) {
+        <p class="action-message action-error" role="alert">{{ detailError() }}</p>
+      } @else if (detail(); as record) {
+        <dl class="audit-detail-grid">
+          <div>
+            <dt>Registro</dt>
+            <dd>{{ record.id }}</dd>
+          </div>
+          <div>
+            <dt>Data/Hora</dt>
+            <dd>{{ dateTime(record.logDate, record.logTime) }}</dd>
+          </div>
+          <div>
+            <dt>Usuário</dt>
+            <dd>{{ record.userName || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Máquina</dt>
+            <dd>{{ record.machine || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Tela</dt>
+            <dd>{{ record.screen || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Controle</dt>
+            <dd>{{ record.control || '—' }}</dd>
+          </div>
+        </dl>
+
+        <h3>Descrição</h3>
+        <p class="audit-detail-text" data-audit-detail-description>{{ detailDescription() }}</p>
+
+        @if (detailKind()) {
+          <p><strong>Tipo:</strong> {{ detailKind() }}</p>
+        }
+
+        @if (detailSql()) {
+          <h3>SQL</h3>
+          <pre class="audit-detail-sql" data-audit-detail-sql>{{ detailSql() }}</pre>
+        }
+
+        @if (detailOperatingSystem()) {
+          <h3>Sistema operacional</h3>
+          <p>{{ detailOperatingSystem() }}</p>
+        }
+      }
+    </section>
+  }
+
+  @if (clearConfirmOpen()) {
+    <div class="audit-modal-backdrop" role="presentation" (click)="cancelClear()"></div>
+    <section
+      class="audit-modal audit-confirm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Limpar log do sistema"
+      data-clear-confirm
+    >
+      <header class="audit-modal-header">
+        <h2>Limpar log do sistema</h2>
+      </header>
+      <p>
+        Serão exportados e removidos os registros <strong>anteriores ao primeiro dia do mês
+        atual</strong>, exceto os que contenham <em>logon</em> ou <em>logoff</em>. O arquivo
+        exportado será baixado antes da remoção.
+      </p>
+      <p>Esta ação não pode ser desfeita.</p>
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          data-action="cancel-clear"
+          [disabled]="clearing()"
+          (click)="cancelClear()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="primary-action danger-action"
+          data-action="confirm-clear"
+          [disabled]="clearing()"
+          (click)="confirmClear()"
+        >
+          {{ clearing() ? 'Limpando...' : 'Limpar log' }}
+        </button>
+      </div>
+    </section>
+  }
+</section>

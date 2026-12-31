@@ -1,0 +1,155 @@
+.plan-accounts-page .heading-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.plan-accounts-page .secondary-button {
+  padding: 10px 14px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  background: #fff;
+  color: #147c73;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.plan-account-table td,
+.movements-table td {
+  vertical-align: middle;
+}
+
+.code-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.code-value {
+  font-family: 'JetBrains Mono', 'DM Mono', monospace;
+  font-weight: 700;
+}
+
+.tree-toggle {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #dce5e7;
+  border-radius: 6px;
+  background: #fff;
+  color: #147c73;
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tree-toggle-placeholder {
+  display: inline-block;
+  width: 22px;
+}
+
+.selected-row {
+  background: #eef8f6;
+}
+
+.inactive-row td {
+  color: #8a99a2;
+}
+
+.movements-panel {
+  margin-top: 26px;
+  padding: 20px 22px;
+  border: 1px solid #e1e8e9;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.movements-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.movements-heading h2 {
+  margin: 0;
+  color: #17212b;
+  font-family: Manrope, 'DM Sans', sans-serif;
+  font-size: 1.05rem;
+}
+
+.movements-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 18px 0 14px;
+}
+
+.movements-filter label {
+  display: grid;
+  gap: 6px;
+  color: #52636d;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.movements-filter input {
+  padding: 9px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 9px;
+  color: #26363e;
+  font: inherit;
+}
+
+.movements-filter .primary-action {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #147c73;
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.movements-panel .table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e1e8e9;
+  border-radius: 10px;
+}
+
+.movements-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.movements-panel th,
+.movements-panel td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef3f3;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.movements-panel th {
+  background: #f7fbfa;
+  color: #52636d;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.movements-panel tfoot td {
+  border-bottom: 0;
+  background: #f7fbfa;
+  color: #26363e;
+  font-weight: 650;
+}

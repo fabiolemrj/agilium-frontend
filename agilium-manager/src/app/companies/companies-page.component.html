@@ -9,8 +9,29 @@
       <h1>Empresas e acessos</h1>
       <p class="page-description">Empresas cadastradas e usuários autorizados por empresa.</p>
     </div>
-    <span class="readonly-badge">Somente leitura</span>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="new-company"
+          (click)="openCreate()"
+        >
+          Nova empresa
+        </button>
+      }
+      @if (!canCreate() && !canUpdate() && !canDelete()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
   </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
 
   <section class="companies-content" aria-live="polite">
     @if (listState() === 'loading') {
@@ -71,10 +92,37 @@
                   <p class="eyebrow">USUÁRIOS AUTORIZADOS</p>
                   <h2>{{ company.displayName || 'Empresa' }}</h2>
                 </div>
-                <span class="users-count">
-                  {{ company.users.length }}
-                  {{ company.users.length === 1 ? 'usuário' : 'usuários' }}
-                </span>
+                <div class="users-heading-side">
+                  <span class="users-count">
+                    {{ company.users.length }}
+                    {{ company.users.length === 1 ? 'usuário' : 'usuários' }}
+                  </span>
+                  @if (canUpdate() || canDelete()) {
+                    <div class="users-heading-actions">
+                      @if (canUpdate()) {
+                        <button
+                          type="button"
+                          class="row-button"
+                          data-action="edit-company"
+                          (click)="openEdit(company.companyId)"
+                        >
+                          Editar empresa
+                        </button>
+                      }
+                      @if (canDelete()) {
+                        <button
+                          type="button"
+                          class="row-button danger"
+                          data-action="delete-company"
+                          [disabled]="deletingId() === company.companyId"
+                          (click)="deleteCompany(company.companyId)"
+                        >
+                          Excluir
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
               </header>
 
               @if (company.users.length === 0) {
@@ -117,4 +165,12 @@
       </div>
     }
   </section>
+
+  @if (formTarget(); as target) {
+    <app-company-form-dialog
+      [companyId]="target.companyId"
+      (saved)="onCompanySaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
 </section>

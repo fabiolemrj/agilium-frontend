@@ -1,0 +1,10 @@
+.plan-account-form {
+  display: grid;
+  gap: 4px;
+}
+
+.form-grid input:disabled,
+.form-grid select:disabled {
+  background: #edf2f2;
+  color: #6a7c84;
+}

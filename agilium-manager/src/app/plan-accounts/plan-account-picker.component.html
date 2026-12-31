@@ -1,0 +1,103 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <section
+    class="modal-dialog picker-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="plan-account-picker-title"
+    tabindex="-1"
+    #dialog
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="plan-account-picker-title">Selecionar conta</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar seletor de contas"
+          data-action="cancel-account-picker"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      <p class="picker-hint">
+        Somente contas ativas sem filhas podem ser usadas em lançamentos.
+      </p>
+
+      <div class="picker-search">
+        <label for="plan-account-picker-search">Buscar conta por código ou descrição</label>
+        <input
+          id="plan-account-picker-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+      </div>
+
+      @if (state() === 'loading') {
+        <p class="loading-state" role="status">Carregando plano de contas...</p>
+      } @else if (state() === 'forbidden') {
+        <p class="form-error" role="alert">Sem permissão para consultar o plano de contas.</p>
+      } @else if (state() === 'error') {
+        <p class="form-error" role="alert">
+          Não foi possível carregar o plano de contas. Feche e tente novamente.
+        </p>
+      } @else if (state() === 'empty') {
+        <p class="loading-state" role="status">Nenhuma conta cadastrada.</p>
+      } @else {
+        <ul class="picker-list" role="listbox" aria-label="Contas do plano de contas">
+          @for (item of visibleItems(); track item.id) {
+            <li
+              role="option"
+              [attr.aria-selected]="selectedId() === item.id"
+              [attr.aria-disabled]="!item.selectable"
+              [attr.data-account-option]="item.id"
+              [class.selected]="selectedId() === item.id"
+              [class.disabled]="!item.selectable"
+              [style.padding-left.px]="14 + item.depth * 18"
+              (click)="choose(item)"
+              (dblclick)="selectAndEmit(item)"
+            >
+              <span class="picker-code">{{ item.code }}</span>
+              <span class="picker-name">{{ item.name }}</span>
+              <span class="picker-meta">
+                {{ typeLabel(item.type) }}
+                @if (item.status !== 1) {
+                  · Inativo
+                }
+                @if (item.hasChildren) {
+                  · conta pai
+                }
+              </span>
+            </li>
+          } @empty {
+            <li class="picker-empty">Nenhuma conta encontrada para a busca.</li>
+          }
+        </ul>
+      }
+
+      <footer class="form-actions">
+        <button
+          type="button"
+          class="primary-button"
+          data-action="confirm-account-picker"
+          [disabled]="!selectedItem()?.selectable"
+          (click)="confirmSelection()"
+        >
+          Selecionar
+        </button>
+        <button
+          type="button"
+          class="secondary-button"
+          data-action="close-account-picker"
+          (click)="cancel()"
+        >
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>

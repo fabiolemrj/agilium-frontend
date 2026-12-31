@@ -27,6 +27,12 @@
   gap: 20px;
 }
 
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .eyebrow {
   margin: 0 0 7px;
   color: #71818c;
@@ -66,6 +72,34 @@ h2 {
   font-size: 0.76rem;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.primary-action {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #147c73;
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.action-message {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #e7f5ef;
+  color: #21744f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.action-message.action-error {
+  background: #fff3f2;
+  color: #9c3d3d;
 }
 
 .companies-content {
@@ -135,10 +169,45 @@ h2 {
   border-bottom: 1px solid #edf0f1;
 }
 
+.users-heading-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.users-heading-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .users-count {
   color: #6e7e86;
   font-size: 0.78rem;
   white-space: nowrap;
+}
+
+.row-button {
+  padding: 7px 11px;
+  border: 1px solid #dce5e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #147c73;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.row-button.danger {
+  border-color: #f0d4d4;
+  color: #9c3d3d;
+}
+
+.row-button:disabled {
+  cursor: default;
+  opacity: 0.48;
 }
 
 .table-wrap {

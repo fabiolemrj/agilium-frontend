@@ -1,0 +1,588 @@
+<div class="modal-backdrop" data-modal="backdrop" (click)="onBackdropClick($event)">
+  <div
+    #dialog
+    class="modal-dialog company-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="company-form-title"
+    tabindex="-1"
+  >
+    <form class="form-shell" aria-label="Dados da empresa" novalidate (submit)="submit($event)">
+      <header class="form-heading">
+        <h2 id="company-form-title">{{ isEdit() ? 'Editar empresa' : 'Nova empresa' }}</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar formulário"
+          data-action="close-company-form"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (loading()) {
+        <p class="loading-state" data-form="loading" role="status">Carregando empresa...</p>
+      } @else if (loadError()) {
+        <p class="form-error" data-form="load-error" role="alert">{{ loadError() }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="cancel()">Fechar</button>
+        </div>
+      } @else {
+        @if (formError()) {
+          <p class="form-error" role="alert" data-form="error">{{ formError() }}</p>
+        }
+
+        <p class="form-section-title">IDENTIFICAÇÃO</p>
+        <div class="form-grid">
+          <label>
+            Código
+            <input
+              id="company-form-code"
+              type="text"
+              inputmode="numeric"
+              [attr.maxlength]="codeMaxLength"
+              autocomplete="off"
+              placeholder="Gerado automaticamente se vazio"
+              [value]="form().code"
+              [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+              (input)="updateField('code', $event)"
+            />
+            <span class="form-note">Se ficar em branco, o sistema gera o próximo código.</span>
+            @if (fieldError('code')) {
+              <span class="field-error" data-field-error="code">{{ fieldError('code') }}</span>
+            }
+          </label>
+
+          <label class="wide-field">
+            Razão Social
+            <input
+              id="company-form-corporate-name"
+              type="text"
+              maxlength="70"
+              autocomplete="off"
+              [value]="form().corporateName"
+              [attr.aria-invalid]="fieldError('corporateName') ? 'true' : null"
+              (input)="updateField('corporateName', $event)"
+            />
+            @if (fieldError('corporateName')) {
+              <span class="field-error" data-field-error="corporateName">{{
+                fieldError('corporateName')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Nome Fantasia
+            <input
+              id="company-form-fantasy-name"
+              type="text"
+              maxlength="70"
+              autocomplete="off"
+              [value]="form().fantasyName"
+              [attr.aria-invalid]="fieldError('fantasyName') ? 'true' : null"
+              (input)="updateField('fantasyName', $event)"
+            />
+            @if (fieldError('fantasyName')) {
+              <span class="field-error" data-field-error="fantasyName">{{
+                fieldError('fantasyName')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            CNPJ
+            <input
+              id="company-form-cnpj"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().cnpj"
+              [attr.aria-invalid]="fieldError('cnpj') ? 'true' : null"
+              (input)="updateField('cnpj', $event)"
+            />
+            @if (fieldError('cnpj')) {
+              <span class="field-error" data-field-error="cnpj">{{ fieldError('cnpj') }}</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-section-title">DADOS FISCAIS</p>
+        <div class="form-grid">
+          <label>
+            Tipo de Empresa
+            <select
+              id="company-form-company-type"
+              [value]="form().companyType"
+              [attr.aria-invalid]="fieldError('companyType') ? 'true' : null"
+              (change)="updateField('companyType', $event)"
+            >
+              <option value="">Selecione</option>
+              @for (option of companyTypes; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            @if (fieldError('companyType')) {
+              <span class="field-error" data-field-error="companyType">{{
+                fieldError('companyType')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Código de Regime Tributário (CRT)
+            <select
+              id="company-form-crt"
+              [value]="form().crt"
+              [attr.aria-invalid]="fieldError('crt') ? 'true' : null"
+              (change)="updateField('crt', $event)"
+            >
+              <option value="">Selecione</option>
+              @for (option of crtOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            @if (fieldError('crt')) {
+              <span class="field-error" data-field-error="crt">{{ fieldError('crt') }}</span>
+            }
+          </label>
+
+          <label>
+            Inscrição Estadual
+            <input
+              id="company-form-state-registration"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().stateRegistration"
+              (input)="updateField('stateRegistration', $event)"
+            />
+          </label>
+
+          <label>
+            Inscr. Estadual Vinculada
+            <input
+              id="company-form-state-registration-linked"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().stateRegistrationLinked"
+              (input)="updateField('stateRegistrationLinked', $event)"
+            />
+          </label>
+
+          <label>
+            Inscrição Municipal
+            <input
+              id="company-form-municipal-registration"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().municipalRegistration"
+              (input)="updateField('municipalRegistration', $event)"
+            />
+          </label>
+
+          <label>
+            Nome Distribuidora
+            <input
+              id="company-form-distributor-name"
+              type="text"
+              maxlength="50"
+              autocomplete="off"
+              [value]="form().distributorName"
+              (input)="updateField('distributorName', $event)"
+            />
+          </label>
+
+          <label>
+            Registro Junta Comercial
+            <input
+              id="company-form-junta-registration"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().juntaRegistration"
+              (input)="updateField('juntaRegistration', $event)"
+            />
+          </label>
+
+          <label>
+            Capacidade Armazenamento
+            <input
+              id="company-form-storage-capacity"
+              type="text"
+              inputmode="decimal"
+              maxlength="14"
+              autocomplete="off"
+              placeholder="Ex.: 1000,000"
+              [value]="form().storageCapacity"
+              [attr.aria-invalid]="fieldError('storageCapacity') ? 'true' : null"
+              (input)="updateField('storageCapacity', $event)"
+            />
+            @if (fieldError('storageCapacity')) {
+              <span class="field-error" data-field-error="storageCapacity">{{
+                fieldError('storageCapacity')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            CNAE
+            <input
+              id="company-form-cnae"
+              type="text"
+              maxlength="10"
+              autocomplete="off"
+              [value]="form().cnae"
+              (input)="updateField('cnae', $event)"
+            />
+          </label>
+
+          <label>
+            Micro Empresa
+            <select
+              id="company-form-is-micro"
+              [value]="form().isMicroCompany"
+              (change)="updateField('isMicroCompany', $event)"
+            >
+              <option value="0">Não</option>
+              <option value="1">Sim</option>
+            </select>
+          </label>
+
+          <label>
+            Lucro Presumido
+            <select
+              id="company-form-is-presumed-profit"
+              [value]="form().isPresumedProfit"
+              (change)="updateField('isPresumedProfit', $event)"
+            >
+              <option value="0">Não</option>
+              <option value="1">Sim</option>
+            </select>
+          </label>
+
+          <label>
+            ID CSC
+            <input
+              id="company-form-csc-id"
+              type="text"
+              maxlength="10"
+              autocomplete="off"
+              [value]="form().cscId"
+              (input)="updateField('cscId', $event)"
+            />
+          </label>
+
+          <label>
+            Código de Segurança do Contribuinte (CSC)
+            <input
+              id="company-form-csc"
+              type="password"
+              maxlength="40"
+              autocomplete="new-password"
+              [attr.placeholder]="hasCsc() ? 'Cadastrado — preencha para substituir' : ''"
+              [value]="form().csc"
+              (input)="updateField('csc', $event)"
+            />
+            @if (isEdit() && hasCsc()) {
+              <span class="form-note">CSC cadastrado. Deixe em branco para manter.</span>
+            }
+          </label>
+
+          <label>
+            ID CSC Homologação
+            <input
+              id="company-form-csc-homolog-id"
+              type="text"
+              maxlength="10"
+              autocomplete="off"
+              [value]="form().cscHomologId"
+              (input)="updateField('cscHomologId', $event)"
+            />
+          </label>
+
+          <label>
+            CSC Homologação
+            <input
+              id="company-form-csc-homolog"
+              type="password"
+              maxlength="40"
+              autocomplete="new-password"
+              [attr.placeholder]="hasCscHomolog() ? 'Cadastrado — preencha para substituir' : ''"
+              [value]="form().cscHomolog"
+              (input)="updateField('cscHomolog', $event)"
+            />
+            @if (isEdit() && hasCscHomolog()) {
+              <span class="form-note">CSC de homologação cadastrado. Deixe em branco para manter.</span>
+            }
+          </label>
+
+          <label>
+            ID da Loja Site Mercado
+            <input
+              id="company-form-store-id"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().siteMercadoStoreId"
+              (input)="updateField('siteMercadoStoreId', $event)"
+            />
+          </label>
+
+          <label>
+            Client ID Site Mercado
+            <input
+              id="company-form-client-id"
+              type="text"
+              maxlength="50"
+              autocomplete="off"
+              [value]="form().siteMercadoClientId"
+              (input)="updateField('siteMercadoClientId', $event)"
+            />
+          </label>
+
+          <label>
+            Client Secret Site Mercado
+            <input
+              id="company-form-client-secret"
+              type="password"
+              maxlength="50"
+              autocomplete="new-password"
+              [attr.placeholder]="
+                hasSiteMercadoClientSecret() ? 'Cadastrado — preencha para substituir' : ''
+              "
+              [value]="form().siteMercadoClientSecret"
+              (input)="updateField('siteMercadoClientSecret', $event)"
+            />
+            @if (isEdit() && hasSiteMercadoClientSecret()) {
+              <span class="form-note">Client Secret cadastrado. Deixe em branco para manter.</span>
+            }
+          </label>
+        </div>
+
+        <p class="form-section-title">ENDEREÇO</p>
+        <div class="form-grid">
+          <label class="wide-field">
+            Endereço
+            <input
+              id="company-form-street"
+              type="text"
+              maxlength="90"
+              autocomplete="off"
+              [value]="form().street"
+              [attr.aria-invalid]="fieldError('address.street') ? 'true' : null"
+              (input)="updateField('street', $event)"
+            />
+            @if (fieldError('address.street')) {
+              <span class="field-error" data-field-error="address.street">{{
+                fieldError('address.street')
+              }}</span>
+            }
+          </label>
+
+          <label>
+            Número
+            <input
+              id="company-form-number"
+              type="text"
+              maxlength="20"
+              autocomplete="off"
+              [value]="form().number"
+              (input)="updateField('number', $event)"
+            />
+          </label>
+
+          <label>
+            Complemento
+            <input
+              id="company-form-complement"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              [value]="form().complement"
+              (input)="updateField('complement', $event)"
+            />
+          </label>
+
+          <label>
+            Bairro
+            <input
+              id="company-form-district"
+              type="text"
+              maxlength="75"
+              autocomplete="off"
+              [value]="form().district"
+              (input)="updateField('district', $event)"
+            />
+          </label>
+
+          <label>
+            CEP
+            <input
+              id="company-form-zip"
+              type="text"
+              maxlength="9"
+              autocomplete="off"
+              [value]="form().zipCode"
+              (input)="updateField('zipCode', $event)"
+            />
+          </label>
+
+          <label>
+            Cidade
+            <input
+              id="company-form-city"
+              type="text"
+              maxlength="65"
+              autocomplete="off"
+              [value]="form().city"
+              (input)="updateField('city', $event)"
+            />
+          </label>
+
+          <label>
+            UF
+            <input
+              id="company-form-state"
+              type="text"
+              maxlength="2"
+              autocomplete="off"
+              [value]="form().state"
+              (input)="updateField('state', $event)"
+            />
+          </label>
+
+          <label>
+            País
+            <input
+              id="company-form-country"
+              type="text"
+              maxlength="30"
+              autocomplete="off"
+              [value]="form().country"
+              (input)="updateField('country', $event)"
+            />
+          </label>
+
+          <label>
+            Código IBGE
+            <input
+              id="company-form-ibge"
+              type="text"
+              inputmode="numeric"
+              maxlength="10"
+              autocomplete="off"
+              [value]="form().ibge"
+              [attr.aria-invalid]="fieldError('address.ibge') ? 'true' : null"
+              (input)="updateField('ibge', $event)"
+            />
+            @if (fieldError('address.ibge')) {
+              <span class="field-error" data-field-error="address.ibge">{{
+                fieldError('address.ibge')
+              }}</span>
+            }
+          </label>
+
+          <label class="wide-field">
+            Ponto de referência
+            <input
+              id="company-form-reference"
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              [value]="form().reference"
+              (input)="updateField('reference', $event)"
+            />
+          </label>
+        </div>
+
+        <p class="form-section-title">CONTATOS</p>
+        @if (fieldError('contacts')) {
+          <p class="field-error" data-field-error="contacts">{{ fieldError('contacts') }}</p>
+        }
+        @if (form().contacts.length === 0) {
+          <p class="form-note" data-contacts="empty">Nenhum contato cadastrado.</p>
+        } @else {
+          <ul class="contact-list">
+            @for (contact of form().contacts; track $index) {
+              <li class="contact-row" [attr.data-contact-row]="$index">
+                <label>
+                  Tipo
+                  <select
+                    [value]="contact.type"
+                    (change)="updateContact($index, 'type', $event)"
+                  >
+                    @for (item of contactTypes; track item.value) {
+                      <option [value]="item.value">{{ item.label }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label>
+                  Descrição
+                  <input
+                    type="text"
+                    maxlength="100"
+                    autocomplete="off"
+                    [value]="contact.description1"
+                    [attr.aria-invalid]="contactFieldError($index, 'description1') ? 'true' : null"
+                    (input)="updateContact($index, 'description1', $event)"
+                  />
+                  @if (contactFieldError($index, 'description1')) {
+                    <span
+                      class="field-error"
+                      [attr.data-field-error]="'contacts[' + $index + '].description1'"
+                    >
+                      {{ contactFieldError($index, 'description1') }}
+                    </span>
+                  }
+                </label>
+
+                <label>
+                  Complemento
+                  <input
+                    type="text"
+                    maxlength="100"
+                    autocomplete="off"
+                    [value]="contact.description2"
+                    (input)="updateContact($index, 'description2', $event)"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  class="danger-button"
+                  [attr.data-remove-contact]="$index"
+                  (click)="removeContact($index)"
+                >
+                  Remover
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        <button type="button" class="contact-add" data-action="add-contact" (click)="addContact()">
+          Adicionar contato
+        </button>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" data-action="save-company" [disabled]="saving()">
+            {{ saving() ? 'Salvando...' : 'Salvar' }}
+          </button>
+          <button
+            type="button"
+            class="secondary-button"
+            data-action="cancel-company"
+            [disabled]="saving()"
+            (click)="cancel()"
+          >
+            Cancelar
+          </button>
+        </div>
+      }
+    </form>
+  </div>
+</div>

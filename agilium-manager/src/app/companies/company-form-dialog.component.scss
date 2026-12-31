@@ -1,0 +1,10 @@
+.company-dialog {
+  width: min(100%, 860px);
+}
+
+.company-dialog .form-grid input:disabled,
+.company-dialog .form-grid select:disabled {
+  background: #edf2f2;
+  color: #6a7c84;
+}
+

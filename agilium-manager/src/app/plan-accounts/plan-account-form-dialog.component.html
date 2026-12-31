@@ -1,0 +1,156 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <section
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="plan-account-form-title"
+    tabindex="-1"
+    #dialog
+  >
+    <div class="form-shell">
+      <header class="form-heading">
+        <h2 id="plan-account-form-title">{{ isEdit() ? 'Editar conta' : 'Nova conta' }}</h2>
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Fechar formulário"
+          data-action="close-plan-account-form"
+          (click)="cancel()"
+        >
+          ×
+        </button>
+      </header>
+
+      @if (loadError(); as message) {
+        <p class="form-error" role="alert">{{ message }}</p>
+      } @else if (loading()) {
+        <p class="loading-state" role="status">Carregando conta...</p>
+      } @else {
+        <form class="plan-account-form" novalidate (submit)="submit($event)">
+          @if (formError(); as message) {
+            <p class="form-error" role="alert" data-form-error>{{ message }}</p>
+          }
+
+          <div class="form-grid">
+            <label class="wide-field">
+              Conta pai
+              @if (isEdit()) {
+                <input
+                  type="text"
+                  id="plan-account-parent-readonly"
+                  [value]="parentLabel()"
+                  disabled
+                />
+              } @else {
+                <select
+                  id="plan-account-parent"
+                  [value]="form().parentId"
+                  (change)="updateField('parentId', $event)"
+                >
+                  <option value="">Conta raiz (sem pai)</option>
+                  @for (item of parentOptions(); track item.id) {
+                    <option [value]="item.id">{{ item.code }} — {{ item.name }}</option>
+                  }
+                </select>
+              }
+            </label>
+
+            <label>
+              Código da conta
+              <input
+                type="text"
+                id="plan-account-code"
+                maxlength="20"
+                autocomplete="off"
+                [value]="form().code"
+                [disabled]="codeDisabled()"
+                [attr.placeholder]="isChild() && !isEdit() ? 'Gerado automaticamente' : 'Ex.: 1.01'"
+                [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+                (input)="updateField('code', $event)"
+              />
+              @if (fieldError('code')) {
+                <span class="field-error" data-field-error="code">{{ fieldError('code') }}</span>
+              }
+            </label>
+
+            <label>
+              Tipo da conta
+              <select
+                id="plan-account-type"
+                [value]="form().type"
+                [disabled]="typeDisabled()"
+                [attr.aria-invalid]="fieldError('type') ? 'true' : null"
+                (change)="updateField('type', $event)"
+              >
+                <option value="">Selecione</option>
+                <option value="1">Débito</option>
+                <option value="2">Crédito</option>
+              </select>
+              @if (fieldError('type')) {
+                <span class="field-error" data-field-error="type">{{ fieldError('type') }}</span>
+              }
+            </label>
+
+            <label class="wide-field">
+              Descrição
+              <input
+                type="text"
+                id="plan-account-name"
+                [attr.maxlength]="nameMaxLength"
+                autocomplete="off"
+                [value]="form().name"
+                [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+                (input)="updateField('name', $event)"
+              />
+              @if (fieldError('name')) {
+                <span class="field-error" data-field-error="name">{{ fieldError('name') }}</span>
+              }
+            </label>
+
+            <label>
+              Situação
+              <select
+                id="plan-account-status"
+                [value]="form().status"
+                [attr.aria-invalid]="fieldError('status') ? 'true' : null"
+                (change)="updateField('status', $event)"
+              >
+                <option value="1">Ativo</option>
+                <option value="0">Inativo</option>
+              </select>
+              @if (fieldError('status')) {
+                <span class="field-error" data-field-error="status">{{ fieldError('status') }}</span>
+              }
+            </label>
+          </div>
+
+          @if (isChild() && !isEdit()) {
+            <p class="form-note">
+              O código é gerado automaticamente a partir da conta pai (ex.: {{ selectedParent()?.code }}.01)
+              quando deixado em branco. O tipo é herdado da conta pai.
+            </p>
+          } @else if (typeDisabled() && isEdit()) {
+            <p class="form-note">O tipo é herdado da conta pai ou não pode ser alterado porque a conta possui filhas.</p>
+          } @else if (isEdit()) {
+            <p class="form-note">O código e a conta pai não podem ser alterados após o cadastro.</p>
+          }
+
+          <footer class="form-actions">
+            <button type="submit" class="primary-button" data-action="save-plan-account" [disabled]="saving()">
+              {{ saving() ? 'Salvando...' : 'Gravar' }}
+            </button>
+            <button
+              type="button"
+              class="secondary-button"
+              data-action="cancel-plan-account"
+              [disabled]="saving()"
+              (click)="cancel()"
+            >
+              Cancelar
+            </button>
+          </footer>
+        </form>
+      }
+    </div>
+  </section>
+</div>

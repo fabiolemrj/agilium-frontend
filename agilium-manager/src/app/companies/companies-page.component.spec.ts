@@ -1,12 +1,27 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { AuthenticatedUser } from '../auth.models';
+import { AuthService } from '../auth.service';
 import { CompaniesPageComponent } from './companies-page.component';
 
 describe('CompaniesPageComponent', () => {
   let fixture: ComponentFixture<CompaniesPageComponent>;
   let httpTesting: HttpTestingController;
+  const userSignal = signal<AuthenticatedUser | null>(null);
+
+  function authenticatedWith(permissions: string[]): void {
+    userSignal.set({
+      id: 9,
+      userName: 'tester',
+      displayName: 'Tester',
+      companyId: 1,
+      roles: [],
+      permissions,
+    });
+  }
 
   const companies = [
     { companyId: '1', displayName: 'Main Company', authorizedUserCount: 2 },
@@ -25,9 +40,15 @@ describe('CompaniesPageComponent', () => {
   });
 
   beforeEach(async () => {
+    userSignal.set(null);
     await TestBed.configureTestingModule({
       imports: [CompaniesPageComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: AuthService, useValue: { currentUser: userSignal } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CompaniesPageComponent);
@@ -64,6 +85,8 @@ describe('CompaniesPageComponent', () => {
 
     const text = normalizedText();
     expect(text).toContain('Main Company');
+    expect(text).not.toContain('ID 1');
+    expect(normalizedText()).not.toContain('companyId');
     expect(text).toContain('Person 1');
     expect(text).toContain('person2');
     expect(text).toContain('Ativo');
@@ -73,6 +96,10 @@ describe('CompaniesPageComponent', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table tbody tr td a')?.getAttribute('href'),
     ).toBe('/users/10');
+    expect(fixture.nativeElement.querySelector('[data-action="new-company"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-action="edit-company"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-action="delete-company"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.readonly-badge')).not.toBeNull();
   });
 
   it('loads users when another company is selected', () => {
@@ -143,5 +170,93 @@ describe('CompaniesPageComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-users-state="forbidden"]')?.textContent,
     ).toContain('Sem permissão para consultar os usuários desta empresa');
+  });
+
+  it('opens the company form for a new company without exposing the company id', () => {
+    authenticatedWith(['TAG:1011', 'TAG:2002', 'TAG:2005']);
+    httpTesting.expectOne('/api/v1/companies').flush(companies);
+    httpTesting
+      .expectOne('/api/v1/companies/1/users')
+      .flush(usersFor('1', 'Main Company', 2));
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-action="new-company"]')!
+      .click();
+    fixture.detectChanges();
+
+    expect(normalizedText()).toContain('Nova empresa');
+    expect(fixture.nativeElement.querySelector('#company-form-company-id')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#company-form-company-id-readonly')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-company-id-note]')).toBeNull();
+    expect(normalizedText()).not.toContain('ID da empresa');
+  });
+
+  it('deletes the selected company after confirmation and reloads the list', () => {
+    authenticatedWith(['TAG:1011', 'TAG:2003']);
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      httpTesting.expectOne('/api/v1/companies').flush(companies);
+      httpTesting
+        .expectOne('/api/v1/companies/1/users')
+        .flush(usersFor('1', 'Main Company', 2));
+      fixture.detectChanges();
+
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-action="delete-company"]')!
+        .click();
+      fixture.detectChanges();
+
+      const remove = httpTesting.expectOne('/api/v1/companies/1');
+      expect(remove.request.method).toBe('DELETE');
+      remove.flush(null);
+      fixture.detectChanges();
+
+      expect(normalizedText()).toContain('Empresa excluída com sucesso.');
+      httpTesting.expectOne('/api/v1/companies').flush([companies[1]]);
+      httpTesting
+        .expectOne('/api/v1/companies/2/users')
+        .flush(usersFor('2', 'Other Company', 0));
+      fixture.detectChanges();
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.company-option.selected')
+          ?.textContent,
+      ).toContain('Other Company');
+    } finally {
+      window.confirm = originalConfirm;
+    }
+  });
+
+  it('maps the in-use conflict when deleting a company', () => {
+    authenticatedWith(['TAG:1011', 'TAG:2003']);
+    const originalConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      httpTesting.expectOne('/api/v1/companies').flush(companies);
+      httpTesting
+        .expectOne('/api/v1/companies/1/users')
+        .flush(usersFor('1', 'Main Company', 2));
+      fixture.detectChanges();
+
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-action="delete-company"]')!
+        .click();
+      fixture.detectChanges();
+
+      const remove = httpTesting.expectOne('/api/v1/companies/1');
+      remove.flush(
+        { error: 'COMPANY_IN_USE' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-action="error"]')?.textContent).toContain(
+        'a empresa possui cadastros ou movimentos vinculados',
+      );
+    } finally {
+      window.confirm = originalConfirm;
+    }
   });
 });

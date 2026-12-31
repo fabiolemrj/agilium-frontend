@@ -1,0 +1,350 @@
+<section class="page plan-accounts-page">
+  <a class="back-link" routerLink="/dashboard">
+    <span aria-hidden="true">←</span> Voltar ao painel
+  </a>
+
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">FINANCEIRO</p>
+      <h1>Plano de contas</h1>
+      <p class="page-description">
+        Estrutura hierárquica das contas contábeis, saldos e lançamentos por período.
+      </p>
+    </div>
+    <div class="heading-actions">
+      @if (canCreate()) {
+        <button
+          type="button"
+          class="primary-action"
+          data-action="new-plan-account"
+          (click)="openCreate()"
+        >
+          Nova conta
+        </button>
+      }
+      <button type="button" class="secondary-button" data-action="expand-all" (click)="expandAll()">
+        Expandir
+      </button>
+      <button
+        type="button"
+        class="secondary-button"
+        data-action="collapse-all"
+        (click)="collapseAll()"
+      >
+        Recolher
+      </button>
+      @if (!canManage() && !canCreate()) {
+        <span class="readonly-badge">Somente leitura</span>
+      }
+    </div>
+  </header>
+
+  @if (actionMessage()) {
+    <p class="action-message" role="status" data-action="success">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="action-message action-error" role="alert" data-action="error">{{ actionError() }}</p>
+  }
+
+  <form class="search-form" role="search" (submit)="$event.preventDefault()">
+    <div class="search-field">
+      <label for="plan-account-search">Buscar por código ou descrição da conta</label>
+      <div class="search-controls">
+        <input
+          id="plan-account-search"
+          type="search"
+          maxlength="100"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="updateSearch($event)"
+        />
+      </div>
+    </div>
+
+    <div class="filter-field">
+      <label for="plan-account-status-filter">Situação</label>
+      <select
+        id="plan-account-status-filter"
+        [value]="statusFilter()"
+        (change)="updateStatusFilter($event)"
+      >
+        <option value="all">Todas</option>
+        <option value="1">Ativas</option>
+        <option value="0">Inativas</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="plan-account-type-filter">Tipo</label>
+      <select
+        id="plan-account-type-filter"
+        [value]="typeFilter()"
+        (change)="updateTypeFilter($event)"
+      >
+        <option value="all">Todos</option>
+        <option value="1">Débito</option>
+        <option value="2">Crédito</option>
+      </select>
+    </div>
+  </form>
+
+  <section class="directory-results" aria-live="polite">
+    @if (state() === 'loading') {
+      <p class="state-message" data-state="loading" role="status">Carregando plano de contas...</p>
+    } @else if (state() === 'forbidden') {
+      <p class="state-message state-error" data-state="forbidden" role="alert">
+        Sem permissão para consultar o plano de contas.
+      </p>
+    } @else if (state() === 'error') {
+      <div class="state-message state-error" data-state="error" role="alert">
+        <p>Não foi possível carregar o plano de contas. Tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="loadTree()">Tentar novamente</button>
+      </div>
+    } @else if (state() === 'empty') {
+      <p class="state-message" data-state="empty" role="status">
+        Nenhuma conta cadastrada para a empresa.
+      </p>
+    } @else if (visibleItems().length === 0) {
+      <p class="state-message" data-state="empty-filter" role="status">
+        Nenhuma conta encontrada para os filtros informados.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table class="plan-account-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Situação</th>
+              <th scope="col" class="amount-column">Saldo</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of visibleItems(); track item.id) {
+              <tr
+                [attr.data-plan-account-row]="item.id"
+                [class.selected-row]="selected()?.id === item.id"
+                [class.inactive-row]="item.status !== 1"
+              >
+                <td class="code-cell" [style.padding-left.px]="12 + item.depth * 18">
+                  @if (item.hasChildren) {
+                    <button
+                      type="button"
+                      class="tree-toggle"
+                      [attr.aria-expanded]="!isCollapsed(item)"
+                      [attr.aria-label]="isCollapsed(item) ? 'Expandir subcontas de ' + item.code : 'Recolher subcontas de ' + item.code"
+                      [attr.data-action]="'toggle-' + item.id"
+                      (click)="toggleExpand(item)"
+                    >
+                      {{ isCollapsed(item) ? '▸' : '▾' }}
+                    </button>
+                  } @else {
+                    <span class="tree-toggle-placeholder" aria-hidden="true"></span>
+                  }
+                  <span class="code-value">{{ item.code }}</span>
+                </td>
+                <td>{{ item.name }}</td>
+                <td>{{ typeLabel(item.type) }}</td>
+                <td>
+                  <span class="status" [class.status-active]="item.status === 1">
+                    {{ statusLabel(item.status) }}
+                  </span>
+                </td>
+                <td class="amount-column">{{ item.balance | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="row-button"
+                      [attr.data-select-account]="item.id"
+                      (click)="selectAccount(item)"
+                    >
+                      Lançamentos
+                    </button>
+                    @if (canCreate()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [attr.data-add-child]="item.id"
+                        (click)="openCreate(item.id)"
+                      >
+                        Subconta
+                      </button>
+                    }
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="row-button"
+                        [attr.data-edit-plan-account]="item.id"
+                        (click)="openEdit(item)"
+                      >
+                        Editar
+                      </button>
+                    }
+                    @if (canDelete()) {
+                      <button
+                        type="button"
+                        class="row-button danger"
+                        [disabled]="deletingId() === item.id"
+                        [attr.data-delete-plan-account]="item.id"
+                        (click)="deleteAccount(item)"
+                      >
+                        Excluir
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (selected(); as account) {
+    <section class="movements-panel" aria-labelledby="plan-account-movements-title">
+      <header class="movements-heading">
+        <div>
+          <h2 id="plan-account-movements-title">
+            Lançamentos — {{ account.code }} {{ account.name }}
+          </h2>
+          <p class="page-description">
+            Lançamentos contábeis da conta e das subcontas no período informado.
+          </p>
+        </div>
+        @if (canRefresh()) {
+          <button
+            type="button"
+            class="secondary-button"
+            data-action="refresh-balance"
+            [disabled]="refreshingId() === account.id"
+            (click)="refreshBalance()"
+          >
+            {{ refreshingId() === account.id ? 'Atualizando...' : 'Atualizar saldo' }}
+          </button>
+        }
+      </header>
+
+      <form class="movements-filter" role="search" (submit)="submitMovements($event)">
+        <label>
+          Data inicial
+          <input
+            type="date"
+            id="plan-account-movement-from"
+            [value]="movementFrom()"
+            (input)="updateMovementFrom($event)"
+          />
+        </label>
+        <label>
+          Data final
+          <input
+            type="date"
+            id="plan-account-movement-to"
+            [value]="movementTo()"
+            (input)="updateMovementTo($event)"
+          />
+        </label>
+        <button type="submit" class="primary-action" data-action="filter-movements">
+          Filtrar
+        </button>
+      </form>
+
+      @if (movementsState() === 'loading') {
+        <p class="state-message" data-state="movements-loading" role="status">
+          Carregando lançamentos...
+        </p>
+      } @else if (movementsState() === 'forbidden') {
+        <p class="state-message state-error" data-state="movements-forbidden" role="alert">
+          Sem permissão para consultar lançamentos.
+        </p>
+      } @else if (movementsState() === 'error') {
+        <div class="state-message state-error" data-state="movements-error" role="alert">
+          <p>Não foi possível carregar os lançamentos.</p>
+          <button type="button" class="secondary-button" (click)="loadMovements()">
+            Tentar novamente
+          </button>
+        </div>
+      } @else if (movementsState() === 'empty') {
+        <p class="state-message" data-state="movements-empty" role="status">
+          Nenhum lançamento encontrado para o período.
+        </p>
+      } @else if (movementsState() === 'ready') {
+        <div class="table-wrap">
+          <table class="movements-table">
+            <thead>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Conta</th>
+                <th scope="col">Descrição</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="amount-column">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movement of movements(); track movement.id) {
+                <tr [attr.data-movement-row]="movement.id">
+                  <td>{{ movement.referenceDate || '—' }}</td>
+                  <td>{{ movement.accountCode }} {{ movement.accountName }}</td>
+                  <td>{{ movement.description }}</td>
+                  <td>{{ typeLabel(movement.type) }}</td>
+                  <td class="amount-column">
+                    {{ movement.amount | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4">Totais</td>
+                <td class="amount-column">
+                  Débito {{ movementsTotalDebit() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                  · Crédito {{ movementsTotalCredit() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                  · Saldo {{ movementsBalance() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="Paginação de lançamentos">
+          <p>
+            {{ movementsTotalCount() }}
+            {{ movementsTotalCount() === 1 ? 'lançamento' : 'lançamentos' }}
+            <span aria-hidden="true">·</span>
+            Página {{ movementsPage() }} de {{ movementsPageCount() }}
+          </p>
+          <div class="pagination-controls">
+            <button
+              type="button"
+              aria-label="Página anterior"
+              [disabled]="movementsPage() <= 1"
+              (click)="previousMovementsPage()"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Próxima página"
+              [disabled]="movementsPage() >= movementsPageCount()"
+              (click)="nextMovementsPage()"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    </section>
+  }
+
+  @if (formTarget(); as target) {
+    <app-plan-account-form-dialog
+      [accountId]="target.accountId"
+      [presetParentId]="target.parentId"
+      (saved)="onAccountSaved($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+</section>

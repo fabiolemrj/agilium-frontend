@@ -14,6 +14,8 @@ import {
 import { WritableSignal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { PlanAccountItem } from '../plan-accounts/plan-account.models';
+import { PlanAccountPickerComponent } from '../plan-accounts/plan-account-picker.component';
 import {
   FinanceEntry,
   FinanceEntryDetails,
@@ -139,7 +141,7 @@ function parseAmount(value: string): number {
 
 @Component({
   selector: 'app-finance-list-page',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, PlanAccountPickerComponent],
   templateUrl: './finance-list-page.component.html',
   styleUrl: './finance-list-page.component.scss',
 })
@@ -187,6 +189,7 @@ export class FinanceListPageComponent implements OnInit {
   protected readonly formNotes = signal('');
   protected readonly formInvoiceNumber = signal('');
   protected readonly formInvoiceDate = signal('');
+  protected readonly accountPickerOpen = signal(false);
   protected readonly installmentTarget = signal<FinanceEntry | null>(null);
   protected readonly installmentCount = signal('1');
   protected readonly installmentError = signal<string | null>(null);
@@ -253,6 +256,11 @@ export class FinanceListPageComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
+    if (this.accountPickerOpen()) {
+      this.closeAccountPicker();
+      return;
+    }
+
     if (this.installmentTarget() && !this.installmentSaving()) {
       this.cancelInstallments();
       return;
@@ -388,9 +396,24 @@ export class FinanceListPageComponent implements OnInit {
 
   protected cancelForm(): void {
     this.formOpen.set(false);
+    this.accountPickerOpen.set(false);
     this.editingId.set(null);
     this.formError.set(null);
     this.fieldErrors.set({});
+  }
+
+  protected openAccountPicker(): void {
+    this.accountPickerOpen.set(true);
+  }
+
+  protected closeAccountPicker(): void {
+    this.accountPickerOpen.set(false);
+  }
+
+  protected onAccountPicked(account: PlanAccountItem): void {
+    this.formAccountPlanId.set(account.id);
+    this.accountPickerOpen.set(false);
+    this.clearFieldError('accountPlanId');
   }
 
   protected submitForm(event: Event): void {

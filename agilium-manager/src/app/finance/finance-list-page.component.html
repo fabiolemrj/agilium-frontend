@@ -168,6 +168,14 @@
                   <option [value]="option.id">{{ option.name || option.id }}</option>
                 }
               </select>
+              <button
+                type="button"
+                class="link-button"
+                data-action="open-account-picker"
+                (click)="openAccountPicker()"
+              >
+                Selecionar conta na árvore
+              </button>
               @if (fieldError('accountPlanId')) {
                 <span class="field-error" id="finance-form-account-plan-error" data-field-error="accountPlanId">
                   {{ fieldError('accountPlanId') }}
@@ -414,6 +422,13 @@
         </form>
       </div>
     </div>
+  }
+
+  @if (accountPickerOpen()) {
+    <app-plan-account-picker
+      (selected)="onAccountPicked($event)"
+      (cancelled)="closeAccountPicker()"
+    />
   }
 
   <dl class="summary-grid" aria-label="Resumo do filtro">

@@ -4,7 +4,6 @@ import { DashboardPageComponent } from './pages/dashboard-page.component';
 import { LoginPageComponent } from './pages/login-page.component';
 import { NotFoundPageComponent } from './pages/not-found-page.component';
 import { CompaniesPageComponent } from './companies/companies-page.component';
-import { FinanceListPageComponent } from './finance/finance-list-page.component';
 import { ProfilesPageComponent } from './profiles/profiles-page.component';
 import { UserDetailPageComponent } from './users/user-detail-page.component';
 import { UserDirectoryPageComponent } from './users/user-directory-page.component';
@@ -139,13 +138,26 @@ export const routes: Routes = [
           import('./shifts/shifts-page.component').then((m) => m.ShiftsPageComponent),
       },
       {
+        path: 'plan-accounts',
+        loadComponent: () =>
+          import('./plan-accounts/plan-accounts-page.component').then(
+            (m) => m.PlanAccountsPageComponent,
+          ),
+      },
+      {
         path: 'accounts-payable',
-        component: FinanceListPageComponent,
+        loadComponent: () =>
+          import('./finance/finance-list-page.component').then(
+            (m) => m.FinanceListPageComponent,
+          ),
         data: { kind: 'payable' },
       },
       {
         path: 'accounts-receivable',
-        component: FinanceListPageComponent,
+        loadComponent: () =>
+          import('./finance/finance-list-page.component').then(
+            (m) => m.FinanceListPageComponent,
+          ),
         data: { kind: 'receivable' },
       },
       {

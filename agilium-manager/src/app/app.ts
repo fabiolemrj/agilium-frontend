@@ -34,7 +34,7 @@ export class App {
 
     const company = this.currentCompany();
     const name = company?.displayName?.trim() ?? '';
-    return name.length > 0 ? name : `Empresa ${company?.companyId ?? user.companyId}`;
+    return name.length > 0 ? name : 'Empresa';
   });
 
   protected readonly navigationGroups: NavigationGroup[] = [
@@ -78,6 +78,7 @@ export class App {
     {
       label: 'Financeiro',
       items: [
+        { label: 'Plano de contas', route: '/plan-accounts', icon: '▤' },
         { label: 'Contas a pagar', route: '/accounts-payable', icon: '−' },
         { label: 'Contas a receber', route: '/accounts-receivable', icon: '+' },
         { label: 'Categorias financeiras', route: '/financial-categories', icon: '◆' },
